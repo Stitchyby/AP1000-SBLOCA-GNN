@@ -1,0 +1,26 @@
+resultFile =
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_paper2in_1100.mat";
+names = {
+  "PHS.IRWST.m",
+  "PHS.IRWST.level",
+  "PHS.IRWST.port.m_flow",
+  "PHS.IRWST_Valve.m_flow",
+  "PHS.actuatorBus.IRWST_opening",
+  "PHS.p_pressurizer.y"};
+times = {0,400,700,1000,1100};
+values = interpolateTrajectory(resultFile, names, times);
+Modelica.Utilities.Streams.print(
+  "Time,PHS.IRWST.m,PHS.IRWST.level,PHS.IRWST.port.m_flow," +
+  "PHS.IRWST_Valve.m_flow,PHS.actuatorBus.IRWST_opening," +
+  "PHS.p_pressurizer.y",
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/IRWST_baseline_1100.csv");
+for i in 1:size(times, 1) loop
+  line = String(times[i]);
+  for j in 1:size(names, 1) loop
+    line = line + "," + String(values[j, i]);
+  end for;
+  Modelica.Utilities.Streams.print(
+    line,
+    "AP1000_test/AP1000_SmallBreak_LOCA_clean/IRWST_baseline_1100.csv");
+end for;
+exit();

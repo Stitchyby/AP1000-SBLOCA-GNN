@@ -1,0 +1,44 @@
+resultFile = "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_fast_780.mat";
+names = {
+  "PHS.p_pressurizer.y",
+  "PHS.CMT.port.m_flow",
+  "PHS.CMT.m",
+  "PHS.CMT_MassFraction.y",
+  "PHS.CMT_INJ_Valve.m_flow",
+  "PHS.SI_MultiPort.ports_b[1].m_flow",
+  "PHS.SI_MultiPort.ports_b[2].m_flow",
+  "PHS.ACC_Valve.m_flow",
+  "PHS.actuatorBus.CMT_INJ_opening",
+  "PHS.actuatorBus.ACC_opening",
+  "PHS.actuatorBus.ADS123_relief_opening",
+  "PHS.relief.m_flow_in",
+  "PHS.coldBreakValve.m_flow",
+  "PHS.hotLeg.mediums[1].p",
+  "PHS.hotLeg.mediums[1].T",
+  "PHS.subcool_hotLeg.y"};
+times = {0,399,400,600,640,650,660,680,700,720,740,760,780};
+exists = existTrajectoryNames(resultFile, names);
+for j in 1:size(names, 1) loop
+  Modelica.Utilities.Streams.print(
+    names[j] + "," + String(exists[j]),
+    "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_fast_780_names.csv");
+end for;
+values = interpolateTrajectory(resultFile, names, times);
+Modelica.Utilities.Streams.print(
+  "time,p_pzr,CMT_port_m_flow,CMT_m,CMT_mass_frac,CMT_valve_m_flow," +
+  "SI_CMT_m_flow,SI_ACC_m_flow,ACC_valve_m_flow,CMT_opening,ACC_opening," +
+  "ADS123_m_flow,relief_m_flow,coldBreak_m_flow,hotLeg_p,hotLeg_T,hotLeg_subcool",
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_fast_780.csv");
+for i in 1:size(times, 1) loop
+  line = String(times[i]);
+  for j in 1:size(names, 1) loop
+    line = line + "," + String(values[j, i]);
+  end for;
+  Modelica.Utilities.Streams.print(
+    line,
+    "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_fast_780.csv");
+end for;
+Modelica.Utilities.Streams.print(
+  getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/extract_SBLOCA_780.log");
+exit();

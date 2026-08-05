@@ -1,0 +1,48 @@
+openModel("package.mo");
+
+ok2 = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top(PHS(data(D_break=0.0508)))",
+  stopTime=1600,
+  numberOfIntervals=1600,
+  method="Esdirk45a",
+  resultFile="AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_paper_sweep_2inch_1600");
+Modelica.Utilities.Streams.print("2inch success=" + String(ok2) + "\n" + getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/simulate_paper_sweep_1600.log");
+
+ok4 = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top(PHS(data(D_break=0.1016)))",
+  stopTime=1600,
+  numberOfIntervals=1600,
+  method="Esdirk45a",
+  resultFile="AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_paper_sweep_4inch_1600");
+Modelica.Utilities.Streams.print("4inch success=" + String(ok4) + "\n" + getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/simulate_paper_sweep_1600.log");
+
+ok6 = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top(PHS(data(D_break=0.1524)))",
+  stopTime=1600,
+  numberOfIntervals=1600,
+  method="Esdirk45a",
+  resultFile="AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_paper_sweep_6inch_1600");
+Modelica.Utilities.Streams.print("6inch success=" + String(ok6) + "\n" + getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/simulate_paper_sweep_1600.log");
+
+ok8 = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top(PHS(data(D_break=0.2032)))",
+  stopTime=1600,
+  numberOfIntervals=1600,
+  method="Esdirk45a",
+  resultFile="AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_paper_sweep_8inch_1600");
+Modelica.Utilities.Streams.print("8inch success=" + String(ok8) + "\n" + getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/simulate_paper_sweep_1600.log");
+
+ok10 = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top(PHS(data(D_break=0.254)))",
+  stopTime=1600,
+  numberOfIntervals=1600,
+  method="Esdirk45a",
+  resultFile="AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_paper_sweep_10inch_1600");
+Modelica.Utilities.Streams.print("10inch success=" + String(ok10) + "\n" + getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/simulate_paper_sweep_1600.log");
+
+exit();

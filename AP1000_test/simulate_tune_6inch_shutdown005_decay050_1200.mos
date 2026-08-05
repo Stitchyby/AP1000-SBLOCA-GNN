@@ -1,0 +1,79 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+
+if Modelica.Utilities.Files.exist("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/sim_tune_6inch_shutdown005_decay050_1200.log") then
+  Modelica.Utilities.Files.removeFile("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/sim_tune_6inch_shutdown005_decay050_1200.log");
+end if;
+
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_pre_test.Examples.AP1000_SBLOCA_Top(PHS(
+CS(
+  shutdown_reactivity=-0.05
+),
+coreSubchannel(
+  /*
+    Decay-heat sensitivity case.
+    Current model uses TRACE 11-group decay heat. These two modifiers scale
+    both the initial decay-heat inventory and the ongoing decay-heat production
+    terms to 50%, for comparison with the paper's much lower post-trip power.
+  */
+  Es_start={
+    2.692703e6,
+    2.280122e7,
+    3.668255e8,
+    4.969248e9,
+    3.923017e10,
+    2.139911e11,
+    6.898053e11,
+    4.570603e12,
+    1.309303e13,
+    2.319020e13,
+    1.199224e15
+  },
+  defs_dh={
+    -1.495000e-3,
+    -4.125000e-3,
+    -7.750000e-3,
+    -9.675000e-3,
+    -5.825000e-3,
+    -3.225000e-3,
+    -1.155000e-3,
+    -8.200000e-4,
+    -4.250000e-4,
+    -2.150000e-4,
+    -2.850000e-4
+  }
+),
+data(
+  D_break=0.1524,
+
+  k_break_flash_Av_large=0.85,
+
+  break_twophase_time_start_large=560,
+  break_twophase_time_full_large=1050,
+  break_twophase_p_high_large=7.0e6,
+  break_twophase_p_low_large=2.0e6,
+  k_break_twophase_Av_large=0.80,
+
+  use_break_twophase_late_boost_large=true,
+  break_twophase_late_boost_start_large=560,
+  break_twophase_late_boost_full_large=780,
+  k_break_twophase_late_boost_Av_large=0.75,
+  break_twophase_late_boost_decay_start_large=760,
+  break_twophase_late_boost_decay_full_large=980,
+  break_twophase_late_boost_decay_floor_large=0.08,
+
+  break_twophase_decay_start_large=1200,
+  break_twophase_decay_full_large=1600,
+  break_twophase_decay_floor_large=0.45
+)
+))",
+  stopTime=2000,
+  numberOfIntervals=1200,
+  method="Esdirk45a",
+  resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/SBLOCA_tune_6inch_shutdown005_decay050_1200");
+
+Modelica.Utilities.Streams.print(
+  "success=" + String(ok) + "\n" + getLastError(),
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/sim_tune_6inch_shutdown005_decay050_1200.log");
+//exit();

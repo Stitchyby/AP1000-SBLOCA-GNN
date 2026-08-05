@@ -1,0 +1,16 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.RCP_CoastdownHydraulic_Test",
+  stopTime=80,
+  numberOfIntervals=1600,
+  tolerance=1e-6,
+  method="Esdirk45a",
+  resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/RCP_CoastdownHydraulic_Test");
+
+Modelica.Utilities.Streams.print(
+  "success=" + String(ok) + "\n" + getLastError(),
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/simulate_rcp_coastdown_hydraulic.log");
+
+exit();

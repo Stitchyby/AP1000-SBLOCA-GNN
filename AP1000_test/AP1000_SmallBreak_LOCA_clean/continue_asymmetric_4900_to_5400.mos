@@ -1,0 +1,19 @@
+openModel("package.mo");
+translateOk = translateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top");
+initialOk = importInitial(
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/dsfinal_asymmetric_physical_4900.txt");
+ok = simulateModel(
+  startTime=4900,
+  stopTime=5400,
+  numberOfIntervals=500,
+  method="Esdirk45a",
+  tolerance=1e-5,
+  resultFile=
+    "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_asymmetric_continue_4900_5400");
+Modelica.Utilities.Streams.print(
+  "translateModel success=" + String(translateOk) +
+  "\nimportInitial success=" + String(initialOk) +
+  "\nsimulateModel success=" + String(ok) + "\n" + getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/continue_asymmetric_4900_to_5400.log");
+exit();

@@ -1,0 +1,31 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+Advanced.AssertNonLinearInsideMinMax = false;
+
+logFile =
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/simulate_pumpcorrect_baseline_dassl_520.log";
+resultFile =
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/PumpCorrect_Baseline_Dassl_2inch_520";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+if Modelica.Utilities.Files.exist(resultFile + ".mat") then
+  Modelica.Utilities.Files.removeFile(resultFile + ".mat");
+end if;
+
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.AP1000_SBLOCA_Accident_Top(PHS(data(D_break=0.0508)))",
+  stopTime=520,
+  numberOfIntervals=1040,
+  tolerance=1e-4,
+  method="Dassl",
+  resultFile=resultFile);
+
+Modelica.Utilities.Streams.print(
+  "model=AP1000_SBLOCA_Accident_Top" +
+  "\nmethod=Dassl" +
+  "\nsuccess=" + String(ok) +
+  "\nresult_exists=" +
+  String(Modelica.Utilities.Files.exist(resultFile + ".mat")) +
+  "\n" + getLastError(), logFile);
+// exit();

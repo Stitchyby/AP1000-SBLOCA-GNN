@@ -1,0 +1,28 @@
+resultFile =
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_asymmetric_2400.mat";
+names = {
+  "PHS.p_pressurizer.y",
+  "PHS.SG_OutletPlenum.medium.p",
+  "PHS.RCP_flow_command.y",
+  "PHS.RCP_flow_suction_limited.y",
+  "PHS.Pump.m_flow_single",
+  "PHS.Pump.m_flow_total",
+  "PHS.actuatorBus.ADS123_relief_opening",
+  "PHS.actuatorBus.ADS4_relief_opening",
+  "PHS.coldBreakValve.m_flow"};
+times = {400, 700, 1100, 1600, 2400};
+values = interpolateTrajectory(resultFile, names, times);
+Modelica.Utilities.Streams.print(
+  "time,p_pressurizer,p_SG_outlet,RCP_command,RCP_limited," +
+  "RCP_single_actual,RCP_total,ADS123_flow_command,ADS4_opening,break_flow",
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/current_baseline_2400.csv");
+for i in 1:size(times, 1) loop
+  line = String(times[i]);
+  for j in 1:size(names, 1) loop
+    line = line + "," + String(values[j, i]);
+  end for;
+  Modelica.Utilities.Streams.print(
+    line,
+    "AP1000_test/AP1000_SmallBreak_LOCA_clean/current_baseline_2400.csv");
+end for;
+exit();

@@ -1,0 +1,38 @@
+names = {
+  "PHS.p_pressurizer.y",
+  "PHS.CMT.port.m_flow",
+  "PHS.CMT_MassFraction.y",
+  "PHS.ACC_Valve.m_flow",
+  "PHS.actuatorBus.ADS123_relief_opening",
+  "PHS.ADS123_Valve.m_flow",
+  "PHS.actuatorBus.ADS4_relief_opening",
+  "PHS.ADS4_Valve.m_flow",
+  "PHS.actuatorBus.IRWST_opening",
+  "PHS.IRWST_Valve.m_flow",
+  "PHS.coldBreakValve.m_flow"};
+times = 0:1:2000;
+
+for caseIndex in 1:3 loop
+  resultFile =
+    if caseIndex == 1 then "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_paper_sweep_2inch_2000.mat" else
+    if caseIndex == 2 then "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_paper_sweep_4inch_2000.mat" else
+      "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_paper_sweep_6inch_2000.mat";
+  csvFile =
+    if caseIndex == 1 then "AP1000_test/AP1000_SmallBreak_LOCA_clean/paper_sweep_2inch_2000.csv" else
+    if caseIndex == 2 then "AP1000_test/AP1000_SmallBreak_LOCA_clean/paper_sweep_4inch_2000.csv" else
+      "AP1000_test/AP1000_SmallBreak_LOCA_clean/paper_sweep_6inch_2000.csv";
+
+  values = interpolateTrajectory(resultFile, names, times);
+  Modelica.Utilities.Streams.print(
+    "time,p_pzr,m_CMT,CMT_mass_frac,m_ACC,ADS123_opening,m_ADS123,ADS4_opening,m_ADS4,IRWST_opening,m_IRWST,m_break",
+    csvFile);
+  for i in 1:size(times, 1) loop
+    line = String(times[i]);
+    for j in 1:size(names, 1) loop
+      line = line + "," + String(values[j, i]);
+    end for;
+    Modelica.Utilities.Streams.print(line, csvFile);
+  end for;
+end for;
+
+exit();

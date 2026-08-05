@@ -1,0 +1,30 @@
+resultFile =
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_compare_4inch_4100.mat";
+names = {
+  "PHS.p_pressurizer.y",
+  "PHS.coldBreak_Junction.medium.p",
+  "PHS.subcool_breakInlet.y",
+  "PHS.breakFlashWeightSubcool.y",
+  "PHS.breakTwoPhasePressureEnable.y",
+  "PHS.breakTwoPhaseWeight.y",
+  "PHS.breakFlashWeight.y",
+  "PHS.coldBreakValve.m_flow",
+  "PHS.coldBreakValve_twoPhase.m_flow",
+  "PHS.ACC_Valve.m_flow",
+  "PHS.actuatorBus.ADS123_relief_opening",
+  "PHS.actuatorBus.ADS4_relief_opening"};
+times = 400:10:2000;
+values = interpolateTrajectory(resultFile, names, times);
+Modelica.Utilities.Streams.print(
+  "time,p_pzr,p_breakNode,subcool_breakInlet,flashSubcoolWeight,twoPhasePressureEnable,twoPhaseWeight,flashWeight,m_break_flash,m_break_twoPhase,m_ACC,ADS123_opening,ADS4_opening",
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/diagnose_4inch_break_weights_4100.csv");
+for i in 1:size(times, 1) loop
+  line = String(times[i]);
+  for j in 1:size(names, 1) loop
+    line = line + "," + String(values[j, i]);
+  end for;
+  Modelica.Utilities.Streams.print(
+    line,
+    "AP1000_test/AP1000_SmallBreak_LOCA_clean/diagnose_4inch_break_weights_4100.csv");
+end for;
+exit();

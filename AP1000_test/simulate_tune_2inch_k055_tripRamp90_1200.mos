@@ -1,0 +1,66 @@
+﻿cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+if Modelica.Utilities.Files.exist("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/sim_tune_2inch_k055_tripRamp90_1200.log") then
+  Modelica.Utilities.Files.removeFile("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/sim_tune_2inch_k055_tripRamp90_1200.log");
+end if;
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_pre_test.Examples.AP1000_SBLOCA_Top(PHS(
+CS(
+  shutdown_reactivity_ramp_time=260,
+  CMT_opening_before_ADS1=0.04,
+
+  FW_flow_frac_min=0.05,
+  FW_close_time=260,
+
+  PRHR_delay_after_S=110,
+  PRHR_open_time=430,
+  coastdown_tau=280,
+
+  ACC_open_time=420
+),
+data(
+  D_break=0.0508,
+  V_coldBreakDischargeSplit_small=0.20,
+
+  dp_ACC_check=3.5e5,
+
+  k_break_flash_Av_small=0.75,
+  break_flash_boost_small=0.32,
+  break_flash_boost_decay_start_small=470,
+  break_flash_boost_decay_full_small=600,
+
+  use_flash_forced_decay_small=true,
+  flash_forced_decay_start_small=760,
+  flash_forced_decay_full_small=980,
+  flash_forced_decay_floor_small=0.15,
+
+  break_twophase_time_start_small=650,
+  break_twophase_time_full_small=820,
+  break_twophase_p_high_small=12.0e6,
+  break_twophase_p_low_small=8.0e6,
+  k_break_twophase_Av_small=2.85,
+
+  use_break_twophase_late_boost_small=true,
+  break_twophase_late_boost_start_small=700,
+  break_twophase_late_boost_full_small=870,
+  k_break_twophase_late_boost_Av_small=1.15,
+  break_twophase_late_boost_decay_start_small=1060,
+  break_twophase_late_boost_decay_full_small=1180,
+  break_twophase_late_boost_decay_floor_small=0.00,
+
+  break_twophase_decay_start_small=1120,
+  break_twophase_decay_full_small=1350,
+  break_twophase_decay_floor_small=0.18,
+
+  break_subcool_high=30,
+  break_subcool_low=12
+)
+))",
+  stopTime=2000,
+  numberOfIntervals=1200,
+  method="Esdirk45a",
+  resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/SBLOCA_tune_2inch_k055_tripRamp90_1200");
+Modelica.Utilities.Streams.print(
+  "success=" + String(ok) + "\n" + getLastError(),
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/sim_tune_2inch_k055_tripRamp90_1200.log");
+//exit();

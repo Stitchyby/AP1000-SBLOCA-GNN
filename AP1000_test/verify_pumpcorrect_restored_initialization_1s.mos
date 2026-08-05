@@ -1,0 +1,28 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+Advanced.AssertNonLinearInsideMinMax = false;
+
+logFile =
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/verify_pumpcorrect_restored_initialization_1s.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+
+checkOk = checkModel(
+  "TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.AP1000_SBLOCA_Accident_Top");
+simOk = false;
+if checkOk then
+  simOk = simulateModel(
+    "TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.AP1000_SBLOCA_Accident_Top(PHS(data(D_break=0.0508)))",
+    stopTime=1,
+    numberOfIntervals=20,
+    tolerance=1e-6,
+    method="Esdirk45a",
+    resultFile=
+      "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/PumpCorrect_RestoredInitialization_1s");
+end if;
+
+Modelica.Utilities.Streams.print(
+  "check=" + String(checkOk) + "\nsuccess=" + String(simOk) + "\n" +
+  getLastError(), logFile);
+exit();

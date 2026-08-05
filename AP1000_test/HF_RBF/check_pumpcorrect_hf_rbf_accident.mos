@@ -1,0 +1,14 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+
+logFile = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/HF_RBF/check_pumpcorrect_hf_rbf_accident.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+
+ok = checkModel(
+  "TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.AP1000_SBLOCA_Accident_Top");
+Modelica.Utilities.Streams.print(
+  "AP1000_SBLOCA_Accident_Top check=" + String(ok) + "\n" + getLastError(), logFile);
+
+exit();

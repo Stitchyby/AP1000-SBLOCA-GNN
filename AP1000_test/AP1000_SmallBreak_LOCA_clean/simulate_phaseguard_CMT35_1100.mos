@@ -1,0 +1,13 @@
+openModel("package.mo");
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top" +
+  "(PHS(data(m_flow_CMT_nominal=35)))",
+  stopTime=1100,
+  numberOfIntervals=2200,
+  method="Esdirk45a",
+  resultFile=
+    "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_phaseguard_CMT35_1100");
+Modelica.Utilities.Streams.print(
+  "simulateModel success=" + String(ok) + "\n" + getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/simulate_phaseguard_CMT35_1100.log");
+exit();

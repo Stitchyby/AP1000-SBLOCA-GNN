@@ -1,0 +1,60 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+
+if Modelica.Utilities.Files.exist("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/verify_own_fix_2s.log") then
+  Modelica.Utilities.Files.removeFile("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/verify_own_fix_2s.log");
+end if;
+
+okOwn = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SBLOCA_Own.Examples.AP1000_SBLOCA_Top(
+PHS(
+  CS(
+  data(D_break=0.1524),
+  use_SG_coastdown=true,
+  SG_coastdown_time=20,
+  SG_coastdown_floor_frac=0.01,
+  MSIV_delay_after_S=2,
+  MSIV_close_time=2,
+  MSIV_opening_min=0.0002,
+    t_break=400,
+    break_open_time_large=15,
+    shutdown_reactivity=-0.10,
+    CMT_opening_before_ADS1=0.45,
+    PRHR_open_time=60,
+    FW_close_time=1,
+    CMT_open_time=5
+  ),
+  data(
+    D_break=0.1524,
+    break_twophase_time_start_large=420,
+    break_twophase_time_full_large=450,
+    k_break_flash_Av_large=0.30,
+    break_flash_boost_large=0.00,
+    k_break_twophase_Av_large=1.0,
+    use_break_twophase_late_boost_large=false
+  ),
+breakmodel1(
+  Cd_liquid=0.85,
+  Cd_twophase=0.55,
+  Gcrit_liquid_ref=70000,
+  Gcrit_twophase_ref=30000,
+  p_crit_frac=0.55,
+  x_twoPhase_full=0.08,
+  use_flash_forced_decay=false,
+  use_late_break_taper=true,
+  late_break_taper_start=407.5,
+  late_break_taper_full=415,
+  late_break_taper_floor=0.55,
+  use_late_break_recovery=false,
+  opening_eps=1e-8
+  ))
+  )",
+  stopTime=2,
+  numberOfIntervals=200,
+  method="Esdirk45a",
+  resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/verify_own_fix_2s");
+Modelica.Utilities.Streams.print(
+  "success=" + String(okOwn) + "\n" + getLastError(),
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/verify_own_fix_2s.log");
+
+exit();

@@ -1,0 +1,8 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+clearlog();
+checkModel(
+  "TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.AP1000_SBLOCA_Accident_Top");
+getLastError();
+savelog("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/check_pumpcorrect_stratified_cmt_dymola.log");
+exit();

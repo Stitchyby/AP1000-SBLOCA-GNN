@@ -1,0 +1,44 @@
+names = {
+  "PHS.p_pressurizer.y",
+  "PHS.CMT.port.m_flow",
+  "PHS.CMT_MassFraction.y",
+  "PHS.ACC_Valve.m_flow",
+  "PHS.ACC.massFraction",
+  "PHS.actuatorBus.ADS123_relief_opening",
+  "PHS.ADS123_Valve.m_flow",
+  "PHS.actuatorBus.ADS4_relief_opening",
+  "PHS.ADS4_Valve.m_flow",
+  "PHS.actuatorBus.IRWST_opening",
+  "PHS.IRWST_Valve.m_flow",
+  "PHS.IRWST.m",
+  "PHS.coldBreakValve.m_flow",
+  "PHS.coldBreakValve_twoPhase.m_flow"};
+
+for caseIndex in 1:3 loop
+  stopTime =
+    if caseIndex == 1 then 5400 else
+    if caseIndex == 2 then 3800 else
+      3000;
+  resultFile =
+    if caseIndex == 1 then "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_compare_2inch_5400.mat" else
+    if caseIndex == 2 then "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_compare_4inch_3800.mat" else
+      "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_compare_6inch_3000.mat";
+  csvFile =
+    if caseIndex == 1 then "AP1000_test/AP1000_SmallBreak_LOCA_clean/compare_2inch_5400.csv" else
+    if caseIndex == 2 then "AP1000_test/AP1000_SmallBreak_LOCA_clean/compare_4inch_3800.csv" else
+      "AP1000_test/AP1000_SmallBreak_LOCA_clean/compare_6inch_3000.csv";
+  times = 0:1:stopTime;
+  values = interpolateTrajectory(resultFile, names, times);
+  Modelica.Utilities.Streams.print(
+    "time,p_pzr,m_CMT,CMT_mass_frac,m_ACC,ACC_mass_frac,ADS123_opening,m_ADS123,ADS4_opening,m_ADS4,IRWST_opening,m_IRWST,IRWST_mass,m_break_flash,m_break_twoPhase",
+    csvFile);
+  for i in 1:size(times, 1) loop
+    line = String(times[i]);
+    for j in 1:size(names, 1) loop
+      line = line + "," + String(values[j, i]);
+    end for;
+    Modelica.Utilities.Streams.print(line, csvFile);
+  end for;
+end for;
+
+exit();

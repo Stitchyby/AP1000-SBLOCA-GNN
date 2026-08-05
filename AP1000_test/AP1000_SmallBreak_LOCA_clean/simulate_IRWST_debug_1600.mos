@@ -1,0 +1,15 @@
+openModel("package.mo");
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top" +
+  "(PHS(data(dheight_IRWST=430,m_flow_IRWST_nominal=5)," +
+  "CS(use_ADS4_physical=false,use_IRWST_time_debug=true," +
+  "t_IRWST_debug=1300)))",
+  stopTime=1350,
+  numberOfIntervals=2700,
+  method="Esdirk45a",
+  resultFile=
+    "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_IRWST_debug_1600");
+Modelica.Utilities.Streams.print(
+  "simulateModel success=" + String(ok) + "\n" + getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/simulate_IRWST_debug_1600.log");
+exit();

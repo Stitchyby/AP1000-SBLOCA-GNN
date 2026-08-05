@@ -1,0 +1,11 @@
+openModel("package.mo");
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top(PHS(data(D_break=0.1524)))",
+  stopTime=2600,
+  numberOfIntervals=2600,
+  method="Esdirk45a",
+  resultFile="AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_compare_6inch_2600");
+Modelica.Utilities.Streams.print(
+  "simulateModel success=" + String(ok) + "\n" + getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/simulate_compare_6inch_2600.log");
+exit();

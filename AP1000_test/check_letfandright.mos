@@ -1,0 +1,11 @@
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+
+if Modelica.Utilities.Files.exist("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/check_letfandright.log") then
+  Modelica.Utilities.Files.removeFile("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/check_letfandright.log");
+end if;
+
+ok = checkModel("TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight.Examples.AP1000_SBLOCA_Top");
+Modelica.Utilities.Streams.print("checkModel success=" + String(ok) + "\n" + getLastError(),
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/check_letfandright.log");
+
+exit();

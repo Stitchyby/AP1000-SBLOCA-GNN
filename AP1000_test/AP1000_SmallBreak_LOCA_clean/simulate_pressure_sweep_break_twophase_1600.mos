@@ -1,0 +1,25 @@
+openModel("package.mo");
+
+ks = {0.20, 0.35, 0.50};
+ds = {0.0508, 0.1016, 0.1524};
+labels = {"2inch", "4inch", "6inch"};
+
+for i in 1:3 loop
+  for j in 1:3 loop
+    resultName =
+      "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_pressure_sweep_" +
+      labels[i] + "_k" + String(integer(100*ks[j])) + "_1600";
+    ok = simulateModel(
+      "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top(PHS(data(D_break=" +
+      String(ds[i]) + ", k_break_twophase_Av=" + String(ks[j]) + ")))",
+      stopTime=2000,
+      numberOfIntervals=2000,
+      method="Esdirk45a",
+      resultFile=resultName);
+    Modelica.Utilities.Streams.print(
+      labels[i] + " k=" + String(ks[j]) + " success=" + String(ok) + "\n" + getLastError(),
+      "AP1000_test/AP1000_SmallBreak_LOCA_clean/simulate_pressure_sweep_break_twophase_1600.log");
+  end for;
+end for;
+
+exit();

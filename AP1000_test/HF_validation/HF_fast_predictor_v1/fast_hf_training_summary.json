@@ -1,0 +1,55 @@
+{
+  "model": "Gaussian RBF plus quadratic polynomial",
+  "online_inputs": [
+    "p_up_Pa",
+    "h_up_J_kg"
+  ],
+  "online_IAPWS_required": false,
+  "fixed_p_down_Pa": 101325.0,
+  "training": {
+    "eligible_train_rows": 548,
+    "fit_rows_during_search": 442,
+    "validation_rows_during_search": 106,
+    "independent_test_rows": 138,
+    "excluded_review_rows": 3
+  },
+  "selected_hyperparameters": {
+    "center_count": 160,
+    "length_scale": 0.25,
+    "ridge": 1e-10,
+    "validation_score": 0.11051674272582213
+  },
+  "train_metrics": {
+    "Pc_MAPE": 0.02839879914863519,
+    "Pc_P95绝对相对误差": 0.09295266355968176,
+    "Pc_最大绝对相对误差": 0.2754967268204953,
+    "xc_MAE": 0.003542033105332963,
+    "xc_RMSE": 0.0057228517235775826,
+    "G_MAPE": 0.062236399248421226,
+    "G_P95绝对相对误差": 0.28256273241232405,
+    "G_最大绝对相对误差": 0.8984875963373855,
+    "综合评分": 0.09417723150238938
+  },
+  "independent_test_metrics": {
+    "Pc_MAPE": 0.04113843391839896,
+    "Pc_P95绝对相对误差": 0.12268729590092267,
+    "Pc_最大绝对相对误差": 0.2314198553006406,
+    "xc_MAE": 0.004733314443466388,
+    "xc_RMSE": 0.0074014066162944306,
+    "G_MAPE": 0.08932285558657628,
+    "G_P95绝对相对误差": 0.3455985875315875,
+    "G_最大绝对相对误差": 0.9752695071396044,
+    "综合评分": 0.13519460394844163
+  },
+  "speed": {
+    "predictor_us_per_point_batch": 7.351278985405098,
+    "reference_solver_median_ms_per_point_from_database_run": 4579.060699994443,
+    "estimated_speedup": 622893.0651503645
+  },
+  "continuity": {
+    "mathematical_property": "Gaussian RBF和二次多项式连续可导",
+    "dense_path_points": 3600,
+    "all_dense_predictions_finite": true
+  },
+  "modelica_status": "参数已可导出；物理残差校正完成后再封装Modelica组件"
+}

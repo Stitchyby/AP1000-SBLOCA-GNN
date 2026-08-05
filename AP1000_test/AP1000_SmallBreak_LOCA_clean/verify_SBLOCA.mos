@@ -1,0 +1,4 @@
+openModel("package.mo");
+checkModel("TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top");
+Modelica.Utilities.Streams.print(getLastError(), "AP1000_test/AP1000_SmallBreak_LOCA_clean/verify_SBLOCA.log");
+exit();

@@ -1,0 +1,35 @@
+resultFile = "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_fast_900.mat";
+names = {
+  "PHS.p_pressurizer.y",
+  "PHS.coreSubchannel.kinetics.Q_total",
+  "PHS.CMT.port.m_flow",
+  "PHS.CMT.m",
+  "PHS.CMT_MassFraction.y",
+  "PHS.SI_MultiPort.ports_b[1].m_flow",
+  "PHS.SI_MultiPort.ports_b[2].m_flow",
+  "PHS.ACC_Valve.m_flow",
+  "PHS.actuatorBus.CMT_INJ_opening",
+  "PHS.actuatorBus.ACC_opening",
+  "PHS.actuatorBus.ADS123_relief_opening",
+  "PHS.coldBreakValve.m_flow",
+  "PHS.actuatorBus.RCPpump_m_flow",
+  "PHS.hotLeg.mediums[1].p",
+  "PHS.hotLeg.mediums[1].T",
+  "PHS.subcool_hotLeg.y"};
+times = {760,780,800,820,840,860,880,900};
+values = interpolateTrajectory(resultFile, names, times);
+Modelica.Utilities.Streams.print(
+  "time,p_pzr,Q_core,CMT_m_flow,CMT_m,CMT_mass_frac,SI_CMT_m_flow," +
+  "SI_ACC_m_flow,ACC_m_flow,CMT_opening,ACC_opening,ADS123_m_flow," +
+  "break_m_flow,RCP_cmd,hotLeg_p,hotLeg_T,hotLeg_subcool",
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_fast_900.csv");
+for i in 1:size(times, 1) loop
+  line = String(times[i]);
+  for j in 1:size(names, 1) loop
+    line = line + "," + String(values[j, i]);
+  end for;
+  Modelica.Utilities.Streams.print(
+    line,
+    "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_fast_900.csv");
+end for;
+exit();

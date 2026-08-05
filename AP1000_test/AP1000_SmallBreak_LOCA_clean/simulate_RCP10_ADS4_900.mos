@@ -1,0 +1,14 @@
+openModel("package.mo");
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top" +
+  "(PHS(CS(RCP_flow_frac_min=0.10,use_ADS_time_debug=true," +
+  "t_ADS123_debug=1000,t_ADS4_debug=1300)))",
+  stopTime=900,
+  numberOfIntervals=900,
+  method="Esdirk45a",
+  resultFile=
+    "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_RCP10_ADS4_900");
+Modelica.Utilities.Streams.print(
+  "simulateModel success=" + String(ok) + "\n" + getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/simulate_RCP10_ADS4_900.log");
+exit();

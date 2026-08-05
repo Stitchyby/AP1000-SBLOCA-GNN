@@ -1,0 +1,12 @@
+openModel("package.mo");
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top",
+  stopTime=4400,
+  numberOfIntervals=4400,
+  method="Esdirk45a",
+  resultFile=
+    "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_ADS123_pretrigger_4400");
+Modelica.Utilities.Streams.print(
+  "simulateModel success=" + String(ok) + "\n" + getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/simulate_ADS123_pretrigger_4400.log");
+exit();

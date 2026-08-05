@@ -1,0 +1,16 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+logFile = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/verify_pumpcorrect_cmt_ads_nostate_surgequad_480.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.AP1000_SBLOCA_Accident_Top(PHS(data(D_break=0.0508)))",
+  stopTime=480,
+  numberOfIntervals=2400,
+  tolerance=1e-6,
+  method="Esdirk45a",
+  resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/PumpCorrect_CMTADSNoState_SurgeQuad_2inch_480");
+Modelica.Utilities.Streams.print(
+  "success=" + String(ok) + "\n" + getLastError(), logFile);
+exit();

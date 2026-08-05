@@ -1,0 +1,37 @@
+resultFile =
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_breakArea_600.mat";
+names = {
+  "PHS.p_pressurizer.y",
+  "PHS.coldBreakValve.m_flow",
+  "PHS.coldBreakValve.dp",
+  "PHS.coldBreakValve.dpEff",
+  "PHS.coldBreakValve.p_sat",
+  "PHS.coldBreakValve.T_in",
+  "PHS.actuatorBus.coldBreak_opening",
+  "PHS.actuatorBus.reactivity",
+  "PHS.actuatorBus.CMT_INJ_opening",
+  "PHS.actuatorBus.RCPpump_m_flow",
+  "PHS.coreSubchannel.kinetics.Q_total",
+  "PHS.hotLeg.mediums[1].p",
+  "PHS.hotLeg.mediums[1].T",
+  "PHS.subcool_hotLeg.y"};
+times = {0,399,400,401,402,405,410,420,440,460,480,500,520,540,560,580,600};
+values = interpolateTrajectory(resultFile, names, times);
+Modelica.Utilities.Streams.print(
+  "time,p_pzr,break_m_flow,break_dp,break_dpEff,break_p_sat,break_T_in," +
+  "break_opening,reactivity,CMT_opening,RCP_m_flow,Q_core,hotLeg_p,hotLeg_T," +
+  "hotLeg_subcool",
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_breakArea_600.csv");
+for i in 1:size(times, 1) loop
+  line = String(times[i]);
+  for j in 1:size(names, 1) loop
+    line = line + "," + String(values[j, i]);
+  end for;
+  Modelica.Utilities.Streams.print(
+    line,
+    "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_breakArea_600.csv");
+end for;
+Modelica.Utilities.Streams.print(
+  getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/extract_breakArea_600.log");
+exit();

@@ -1,0 +1,13 @@
+Modelica.Utilities.Streams.print(
+  "start",
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/diagnose_asymmetric_translate.log");
+opened = openModel("package.mo");
+Modelica.Utilities.Streams.print(
+  "openModel=" + String(opened),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/diagnose_asymmetric_translate.log");
+checked = checkModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top");
+Modelica.Utilities.Streams.print(
+  "checkModel=" + String(checked) + "\n" + getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/diagnose_asymmetric_translate.log");
+exit();

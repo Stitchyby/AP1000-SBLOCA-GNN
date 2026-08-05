@@ -1,0 +1,31 @@
+resultFile =
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_asymmetric_physical_5400.mat";
+names = {
+  "PHS.p_pressurizer.y",
+  "PHS.PRHR.Q_removed",
+  "PHS.coreSubchannel.kinetics.Q_total",
+  "PHS.ADS123_Valve.m_flow",
+  "PHS.ADS4_Valve.m_flow",
+  "PHS.coldBreakValve.m_flow",
+  "PHS.IRWST_Valve.m_flow",
+  "PHS.IRWST_Valve.port_a.p",
+  "PHS.IRWST_Valve.port_b.p",
+  "PHS.coreSubchannel.port_a.m_flow",
+  "PHS.Pump.port_b.m_flow",
+  "PHS.hotLeg.port_a.m_flow"};
+times = 4300:10:5400;
+values = interpolateTrajectory(resultFile, names, times);
+Modelica.Utilities.Streams.print(
+  "time,p_pzr,Q_PRHR,Q_core,m_ADS123,m_ADS4,m_break,m_IRWST," +
+  "p_IRWST_a,p_IRWST_b,m_core_inlet,m_pump,m_hotleg",
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/late_balance_5400.csv");
+for i in 1:size(times, 1) loop
+  line = String(times[i]);
+  for j in 1:size(names, 1) loop
+    line = line + "," + String(values[j, i]);
+  end for;
+  Modelica.Utilities.Streams.print(
+    line,
+    "AP1000_test/AP1000_SmallBreak_LOCA_clean/late_balance_5400.csv");
+end for;
+exit();

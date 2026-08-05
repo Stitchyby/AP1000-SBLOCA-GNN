@@ -1,0 +1,47 @@
+﻿cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+Advanced.AssertNonLinearInsideMinMax = false;
+
+logFile =
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/diagnose_stage1_break_only_520.log";
+resultFile =
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/PumpCorrect_Stage1_BreakOnly_HydraulicRCP_2inch_520";
+
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+if Modelica.Utilities.Files.exist(resultFile + ".mat") then
+  Modelica.Utilities.Files.removeFile(resultFile + ".mat");
+end if;
+
+// Diagnostic only:
+// - retain the formal 2-inch break opening at 400 s;
+// - move the reactor-trip and S-signal pressure thresholds below any
+//   reachable physical pressure;
+// - consequently retain nominal RCP speed and suppress all actions that
+//   require trip or S; RCP flow remains hydraulically determined.
+modelName =
+  "TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.AP1000_SBLOCA_Accident_Top(PHS(
+  data(D_break=0.0508),
+  CS(p_trip=-1e9,
+  p_S=-1e9,
+  use_RCP_only_time_debug=true
+  ))
+  )";
+
+ok = simulateModel(
+  modelName,
+  stopTime=520,
+  numberOfIntervals=1040,
+  tolerance=1e-4,
+  method="Esdirk45a",
+  resultFile=resultFile);
+
+Modelica.Utilities.Streams.print(
+  "success=" + String(ok) +
+  "\nresult_exists=" +
+  String(Modelica.Utilities.Files.exist(resultFile + ".mat")) +
+  "\n" + getLastError(),
+  logFile);
+
+// exit();

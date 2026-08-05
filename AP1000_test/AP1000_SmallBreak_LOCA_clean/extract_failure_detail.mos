@@ -1,0 +1,36 @@
+resultFile = "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_fast_780.mat";
+names = {
+  "PHS.p_pressurizer.y",
+  "PHS.coreSubchannel.kinetics.Q_total",
+  "PHS.actuatorBus.RCPpump_m_flow",
+  "PHS.Pump.port_a.m_flow",
+  "PHS.coldleg.port_a.m_flow",
+  "PHS.DownComer.port_a.m_flow",
+  "PHS.Mix_INJ_Junction.medium.p",
+  "PHS.Mix_INJ_Junction.medium.h",
+  "PHS.Mix_INJ_Junction.medium.T",
+  "PHS.CMT.port.m_flow",
+  "PHS.CMT.m",
+  "PHS.actuatorBus.CMT_INJ_opening",
+  "PHS.actuatorBus.ADS123_relief_opening",
+  "PHS.coldBreakValve.m_flow",
+  "PHS.hotLeg.mediums[1].p",
+  "PHS.hotLeg.mediums[1].T"};
+times = {640,650,660,680,700,720,740,760,780};
+exists = existTrajectoryNames(resultFile, names);
+values = interpolateTrajectory(resultFile, names, times);
+Modelica.Utilities.Streams.print(
+  "time,p_pzr,Q_core,RCP_cmd,Pump_m_flow,coldleg_m_flow,DownComer_m_flow," +
+  "Mix_p,Mix_h,Mix_T,CMT_m_flow,CMT_m,CMT_opening,ADS123_m_flow," +
+  "break_m_flow,hotLeg_p,hotLeg_T",
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/failure_detail.csv");
+for i in 1:size(times, 1) loop
+  line = String(times[i]);
+  for j in 1:size(names, 1) loop
+    line = line + "," + String(values[j, i]);
+  end for;
+  Modelica.Utilities.Streams.print(
+    line,
+    "AP1000_test/AP1000_SmallBreak_LOCA_clean/failure_detail.csv");
+end for;
+exit();

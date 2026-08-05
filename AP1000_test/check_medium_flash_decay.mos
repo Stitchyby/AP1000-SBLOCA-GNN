@@ -1,0 +1,6 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("package.mo");
+ok = checkModel("TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_pre_test.Examples.AP1000_SBLOCA_Top(PHS(data(D_break=0.1016,use_flash_forced_decay_medium=true)))");
+Modelica.Utilities.Streams.print("checkModel success=" + String(ok) + "\n" + getLastError(),
+  "AP1000_test/check_medium_flash_decay.log");
+exit();

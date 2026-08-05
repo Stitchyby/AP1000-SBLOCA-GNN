@@ -1,0 +1,111 @@
+{
+  "database_name": "AP1000_HF_database_v1",
+  "created_utc": "2026-07-20T13:42:41.710779+00:00",
+  "purpose": "训练和验证物理约束快速临界流预测模型",
+  "independent_of_RELAP5": true,
+  "fixed_parameters": {
+    "C_ne": 0.025,
+    "Cd_reference": 1.1,
+    "p_down_Pa": 101325.0,
+    "quadrature_order": 24,
+    "scan_points": 36
+  },
+  "sampling": {
+    "pressure_MPa": [
+      0.12,
+      0.13,
+      0.15,
+      0.18,
+      0.22,
+      0.3,
+      0.4,
+      0.5,
+      0.7,
+      1.0,
+      1.5,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.5,
+      9.0,
+      10.5,
+      12.0,
+      13.5,
+      14.5,
+      15.5,
+      16.0
+    ],
+    "subcooling_K": [
+      200.0,
+      150.0,
+      100.0,
+      70.0,
+      50.0,
+      30.0,
+      20.0,
+      10.0,
+      5.0,
+      2.0
+    ],
+    "two_phase_quality": [
+      0.0,
+      0.01,
+      0.02,
+      0.05,
+      0.1,
+      0.2,
+      0.4,
+      0.6,
+      0.8,
+      0.95,
+      0.98,
+      0.99,
+      1.0
+    ],
+    "superheat_K": [
+      2.0,
+      5.0,
+      10.0,
+      20.0,
+      50.0,
+      100.0
+    ]
+  },
+  "counts": {
+    "state_rows": 689,
+    "successful_rows": 689,
+    "failed_rows": 0,
+    "train_rows": 551,
+    "test_rows": 138,
+    "choked_rows": 575,
+    "unchoked_rows": 114,
+    "expanded_2_4_6_rows": 2067,
+    "quality_flags": {
+      "review_critical_residual": 2,
+      "review_critical_residual_high": 1,
+      "valid_choked": 572,
+      "valid_unchoked": 114
+    }
+  },
+  "run": {
+    "workers": 7,
+    "elapsed_s": 0.03929550001339521
+  },
+  "diameter_expansion": {
+    "2inch": {
+      "diameter_m": 0.0508,
+      "area_m2": 0.0020268299163899908
+    },
+    "4inch": {
+      "diameter_m": 0.1016,
+      "area_m2": 0.008107319665559963
+    },
+    "6inch": {
+      "diameter_m": 0.1524,
+      "area_m2": 0.01824146924750992
+    }
+  },
+  "important_note": "状态表预测质量通量；2/4/6英寸流量由同一质量通量乘破口面积得到，未分别调参。"
+}

@@ -1,0 +1,39 @@
+﻿cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+if Modelica.Utilities.Files.exist("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/sim_tune_4inch_k055_tripRamp90_1200.log") then
+  Modelica.Utilities.Files.removeFile("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/sim_tune_4inch_k055_tripRamp90_1200.log");
+end if;
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_pre_test.Examples.AP1000_SBLOCA_Top(PHS(
+CS(
+  break_open_time_medium=90
+),
+data(
+  D_break=0.1016,
+
+  k_break_flash_Av_medium=0.75,
+
+  use_flash_forced_decay_medium=true,
+  flash_forced_decay_start_medium=520,
+  flash_forced_decay_full_medium=760,
+  flash_forced_decay_floor_medium=0.35,
+
+  break_twophase_time_start_medium=760,
+  break_twophase_time_full_medium=940,
+  break_twophase_p_high_medium=4.8e6,
+  break_twophase_p_low_medium=3.4e6,
+  k_break_twophase_Av_medium=1.05,
+
+  break_twophase_decay_start_medium=1250,
+  break_twophase_decay_full_medium=1550,
+  break_twophase_decay_floor_medium=0.25
+)
+))",
+  stopTime=2000,
+  numberOfIntervals=1200,
+  method="Esdirk45a",
+  resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/SBLOCA_tune_4inch_k055_tripRamp90_1200");
+Modelica.Utilities.Streams.print(
+  "success=" + String(ok) + "\n" + getLastError(),
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/sim_tune_4inch_k055_tripRamp90_1200.log");
+//exit();

@@ -1,0 +1,30 @@
+openModel("package.mo");
+
+ok6 = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top(PHS(CS(CMT_opening_during_ACC=0.35),data(D_break=0.1524)))",
+  stopTime=1600,
+  numberOfIntervals=1600,
+  method="Esdirk45a",
+  resultFile="AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_CMTshare035_6inch_1600");
+Modelica.Utilities.Streams.print("6inch CMTshare035 success=" + String(ok6) + "\n" + getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/simulate_CMT_ACC_sharing_sensitivity_1600.log");
+
+ok8 = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top(PHS(CS(CMT_opening_during_ACC=0.35),data(D_break=0.2032)))",
+  stopTime=1600,
+  numberOfIntervals=1600,
+  method="Esdirk45a",
+  resultFile="AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_CMTshare035_8inch_1600");
+Modelica.Utilities.Streams.print("8inch CMTshare035 success=" + String(ok8) + "\n" + getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/simulate_CMT_ACC_sharing_sensitivity_1600.log");
+
+ok10 = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_clean.Examples.AP1000_SBLOCA_Top(PHS(CS(CMT_opening_during_ACC=0.35),data(D_break=0.254)))",
+  stopTime=1600,
+  numberOfIntervals=1600,
+  method="Esdirk45a",
+  resultFile="AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_CMTshare035_10inch_1600");
+Modelica.Utilities.Streams.print("10inch CMTshare035 success=" + String(ok10) + "\n" + getLastError(),
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/simulate_CMT_ACC_sharing_sensitivity_1600.log");
+
+exit();

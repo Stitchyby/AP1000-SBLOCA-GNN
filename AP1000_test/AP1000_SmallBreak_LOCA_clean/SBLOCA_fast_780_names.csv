@@ -1,0 +1,16 @@
+PHS.p_pressurizer.y,true
+PHS.CMT.port.m_flow,true
+PHS.CMT.m,true
+PHS.CMT_MassFraction.y,true
+PHS.CMT_INJ_Valve.m_flow,true
+PHS.SI_MultiPort.ports_b[1].m_flow,true
+PHS.SI_MultiPort.ports_b[2].m_flow,true
+PHS.ACC_Valve.m_flow,true
+PHS.actuatorBus.CMT_INJ_opening,true
+PHS.actuatorBus.ACC_opening,true
+PHS.actuatorBus.ADS123_relief_opening,true
+PHS.relief.m_flow_in,true
+PHS.coldBreakValve.m_flow,true
+PHS.hotLeg.mediums[1].p,true
+PHS.hotLeg.mediums[1].T,true
+PHS.subcool_hotLeg.y,true

@@ -1,0 +1,12 @@
+event,2inch,4inch,6inch,8inch,10inch,notes
+break_start,0,0,0,0,0,Table 4.2 relative time from break initiation
+reactor_trip,52.035,7.77,3.61,2.415,1.72,Low pressurizer pressure reactor trip
+S_signal,61.765,16.11,10.275,5.645,4.96,S-signal generation
+CMT_injection,63.77,18.115,12.28,7.65,6.9625,CMT starts injecting
+RCP_coastdown,69.07,23.415,17.58,12.95,12.265,RCP starts coastdown
+ACC_injection,635.12,406.635,176.643,158.0755,96.335,Accumulator starts injecting
+ADS1_open,4011.701,2762.555,1350.59,548.525,436.395,ADS stage 1 valve actuation
+ADS2_open,4059.701,2810.556,1498.59,596.53,484.4,ADS stage 2 valve actuation
+ADS3_open,4179.701,2930.556,1518.59,716.53,604.405,ADS stage 3 valve actuation
+ADS4_open,4396.723,3205.674,1667.185,997.72,806.915,ADS stage 4 valve actuation
+IRWST_injection,4878.31,3632.664,1981.87,1254.605,1188,IRWST starts injecting

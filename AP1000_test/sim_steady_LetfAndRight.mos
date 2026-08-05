@@ -1,0 +1,36 @@
+﻿cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+
+if Modelica.Utilities.Files.exist("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/sim_steady_LetfAndRight.log") then
+  Modelica.Utilities.Files.removeFile("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/sim_steady_LetfAndRight.log");
+end if;
+
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight.Examples.AP1000_SBLOCA_Top(
+PHS(
+  data(
+  SG_recircRatio_nominal=2.43,
+  dp_vesselBypass_local_nominal = 9.5e4
+  ),
+  coreSubchannel(
+    specifyPower=false
+  ),
+  CS(
+    t_break=1e9,
+    use_CR_control=true,
+    use_SGpump_control=true,
+    use_SG_coastdown=false,
+    use_FW_isolation=false,
+    use_PZRheater_control=true
+  )
+))",
+  stopTime=1200,
+  numberOfIntervals=500,
+  method="Esdirk45a",
+  resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/Steady_LetfAndRight");
+
+Modelica.Utilities.Streams.print(
+  "success=" + String(ok) + "\n" + getLastError(),
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/sim_steady_LetfAndRight.log");
+
+//exit();

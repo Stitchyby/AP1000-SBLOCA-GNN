@@ -1,0 +1,59 @@
+# ── 仿真结果（约 6.7 GB，单个最大 858 MB，远超 GitHub 100 MB 上限）
+*.mat
+*.mattmp
+
+# ── Dymola 编译产物
+dsmodel.c
+dsmodelext*.c
+dsmodelext*.obj
+dsin.txt
+dsfinal.txt
+dsres.txt
+dslog.txt
+dymosim.exe
+dymosim.dll
+dymosim.lib
+dymosim.exp
+buildlog.txt
+alistlog.txt
+*.obj
+*.o
+*.exe
+*.lib
+*.exp
+*.pdb
+
+# ── Dymola 运行时目录
+tmp/
+outputs/
+platforms/
+insert/
+
+# ── 仿真日志（体积大且可重新生成；如需保留关键日志，用 git add -f 强制加入）
+*.log
+
+# ── Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# ── 运行时 DLL
+Qt6*.dll
+
+# ── 编辑器与系统
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# ── Office 临时锁文件
+~$*
+
+# ── 根目录临时下载（与 AP1000_test/HF_validation/references/ 下同名文件重复）
+/tmp_nureg_ia_0457.pdf
+
+# ── 手工备份（纳入 git 后由版本控制取代；如暂时想保留可注释掉此行）
+*.bak-mo

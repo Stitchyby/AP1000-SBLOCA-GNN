@@ -1,0 +1,36 @@
+resultFile =
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_ADS123_physical_4700.mat";
+names = {
+  "PHS.p_pressurizer.y",
+  "PHS.CMT.port.m_flow",
+  "PHS.CMT_MassFraction.y",
+  "PHS.ACC_Valve.m_flow",
+  "PHS.ACC.massFraction",
+  "PHS.actuatorBus.ADS123_relief_opening",
+  "PHS.relief.m_flow_in",
+  "PHS.coldBreakValve.m_flow",
+  "PHS.pressurizer.drum2Phase.m_liquid",
+  "PHS.pzrVaporEqualizationValve.m_flow",
+  "PHS.hotLeg.mediums[1].p",
+  "PHS.hotLeg.mediums[1].T",
+  "PHS.subcool_hotLeg.y"};
+times = 0:1:4700;
+values = interpolateTrajectory(resultFile, names, times);
+Modelica.Utilities.Streams.print(
+  "Time,PHS.p_pressurizer.y,PHS.CMT.port.m_flow," +
+  "PHS.CMT_MassFraction.y,PHS.ACC_Valve.m_flow,PHS.ACC.massFraction," +
+  "PHS.actuatorBus.ADS123_relief_opening,PHS.relief.m_flow_in," +
+  "PHS.coldBreakValve.m_flow,PHS.pressurizer.drum2Phase.m_liquid," +
+  "PHS.pzrVaporEqualizationValve.m_flow,PHS.hotLeg.mediums[1].p," +
+  "PHS.hotLeg.mediums[1].T,PHS.subcool_hotLeg.y",
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/ADS123_physical_4700.csv");
+for i in 1:size(times, 1) loop
+  line = String(times[i]);
+  for j in 1:size(names, 1) loop
+    line = line + "," + String(values[j, i]);
+  end for;
+  Modelica.Utilities.Streams.print(
+    line,
+    "AP1000_test/AP1000_SmallBreak_LOCA_clean/ADS123_physical_4700.csv");
+end for;
+exit();

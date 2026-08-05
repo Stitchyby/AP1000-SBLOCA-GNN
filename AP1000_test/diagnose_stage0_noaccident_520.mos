@@ -1,0 +1,32 @@
+﻿cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+Advanced.AssertNonLinearInsideMinMax = false;
+
+logFile =
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/diagnose_stage0_noaccident_520.log";
+resultFile =
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/PumpCorrect_Stage0_NoAccident_HydraulicRCP_2inch_520";
+
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+if Modelica.Utilities.Files.exist(resultFile + ".mat") then
+  Modelica.Utilities.Files.removeFile(resultFile + ".mat");
+end if;
+
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.AP1000_SBLOCA_Top(PHS(data(D_break=0.0508)))",
+  stopTime=2000,
+  numberOfIntervals=1040,
+  tolerance=1e-4,
+  method="Esdirk45a",
+  resultFile=resultFile);
+
+Modelica.Utilities.Streams.print(
+  "success=" + String(ok) +
+  "\nresult_exists=" +
+  String(Modelica.Utilities.Files.exist(resultFile + ".mat")) +
+  "\n" + getLastError(),
+  logFile);
+
+// exit();

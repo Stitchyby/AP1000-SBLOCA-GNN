@@ -1,0 +1,4 @@
+iapws==1.5.5
+numpy>=2.0,<2.8
+pytest>=8,<10
+matplotlib>=3.9,<4

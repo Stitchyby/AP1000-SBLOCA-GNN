@@ -1,0 +1,33 @@
+resultFile =
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/SBLOCA_asymmetric_physical_4900.mat";
+names = {
+  "PHS.p_pressurizer.y",
+  "PHS.CMT.port.m_flow",
+  "PHS.CMT_MassFraction.y",
+  "PHS.ACC_Valve.m_flow",
+  "PHS.ACC.massFraction",
+  "PHS.actuatorBus.ADS123_relief_opening",
+  "PHS.actuatorBus.ADS4_relief_opening",
+  "PHS.actuatorBus.IRWST_opening",
+  "PHS.ADS4_Valve.m_flow",
+  "PHS.IRWST_Valve.m_flow",
+  "PHS.IRWST.m",
+  "PHS.coldBreakValve.m_flow",
+  "PHS.coldLegPerLegFlowDifference.y"};
+times = 0:1:4900;
+values = interpolateTrajectory(resultFile, names, times);
+Modelica.Utilities.Streams.print(
+  "time,p_pzr,m_CMT,CMT_mass_frac,m_ACC,ACC_mass_frac,ADS123_flow," +
+  "ADS4_opening,IRWST_opening,m_ADS4,m_IRWST,IRWST_mass,m_break," +
+  "coldleg_per_leg_difference",
+  "AP1000_test/AP1000_SmallBreak_LOCA_clean/asymmetric_physical_4900.csv");
+for i in 1:size(times, 1) loop
+  line = String(times[i]);
+  for j in 1:size(names, 1) loop
+    line = line + "," + String(values[j, i]);
+  end for;
+  Modelica.Utilities.Streams.print(
+    line,
+    "AP1000_test/AP1000_SmallBreak_LOCA_clean/asymmetric_physical_4900.csv");
+end for;
+exit();
