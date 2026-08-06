@@ -1,13 +1,16 @@
-"""依据 RELAP5 公开资料实现的 Henry--Fauske 过冷入口临界流分支。
+"""依据公开资料实现的 RELAP5 Henry--Fauske 临界流分支。
 
 本模块与 :mod:`hf_reference.solver` 中原有的压力路径模型相互独立。这里实现
 NUREG/IA-0457 式(5)以及 RELAP5 使用的非平衡关系
 
     N = min(1, x_eq,t / CNE)
 
-并用入口液体冻结能量关系确定临界压力。当前版本只接受过冷液体入口；对于
-入口已经处于两相区或蒸汽区的状态会明确拒绝计算，避免把未经公式核实的分支
-误称为 RELAP5/Henry--Fauske 复现。
+并用入口液体冻结能量关系确定临界压力。此外，本模块还实现 NUREG/IA-0457
+式(4)的一般饱和两相入口分支。两相分支采用 Henry--Fauske 的冻结入口干度、
+液体不可压缩和蒸汽多变膨胀假设，并与停滞点到喉部的动量积分式联立求解。
+
+当前一般分支接受饱和液体、饱和两相混合物和饱和蒸汽入口，不把过热蒸汽、
+非临界孔口流动或有限长度管道摩阻误称为 Henry--Fauske 一般式的一部分。
 
 所有公开接口均采用国际单位制。
 """
@@ -94,6 +97,39 @@ class RELAPHFSubcooledResult:
 
 
 @dataclass(frozen=True)
+class RELAPHFTwoPhaseResult:
+    """饱和两相入口 Henry--Fauske 一般式的计算结果。"""
+
+    p_up: float
+    h_up: float
+    p_down: float
+    diameter: float
+    area: float
+    inlet_quality: float
+    critical_pressure: float
+    equilibrium_quality_c: float
+    nonequilibrium_factor_c: float
+    polytropic_exponent: float
+    vapor_heat_capacity_ratio: float
+    vapor_specific_volume_c: float
+    dsf_dp_c: float
+    Gc_ideal: float
+    Gc: float
+    m_flow: float
+    choked: bool
+    critical_residual: float
+    iterations: int
+    converged: bool
+    model: str = "RELAP5_public_HF_general_two_phase"
+
+    def to_dict(self) -> dict[str, float | bool | str | int]:
+        return asdict(self)
+
+    def to_json(self, *, indent: int = 2) -> str:
+        return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
+
+
+@dataclass(frozen=True)
 class _TrialState:
     pressure: float
     equilibrium_quality: float
@@ -101,6 +137,18 @@ class _TrialState:
     dsf_dp: float
     g2_hf: float
     g2_energy: float
+    residual: float
+
+
+@dataclass(frozen=True)
+class _TwoPhaseTrialState:
+    pressure: float
+    equilibrium_quality: float
+    nonequilibrium_factor: float
+    vapor_specific_volume: float
+    dsf_dp: float
+    g2_hf: float
+    g2_momentum: float
     residual: float
 
 
@@ -367,5 +415,343 @@ def solve_relap_hf_subcooled(
 ) -> RELAPHFSubcooledResult:
     """``RELAPHenryFauskeSubcooledSolver.solve`` 的便捷函数接口。"""
     return RELAPHenryFauskeSubcooledSolver(config).solve(
+        p_up, h_up, p_down, diameter
+    )
+
+
+class RELAPHenryFauskeTwoPhaseSolver:
+    """求解 NUREG/IA-0457 式(4)的饱和两相入口分支。
+
+    对给定入口干度 ``x0`` 和试算喉部压力 ``Pt``，一般式写为：
+
+    ``G_HF^2 = 1 / D_HF``
+
+    其中 ``D_HF`` 包含入口蒸汽压缩项、液体闪蒸项和蒸汽熵修正项。蒸汽多变
+    指数采用 Tangren 热平衡表达式：
+
+    ``eta = ((1-x0)*cpl/cpv + 1) / ((1-x0)*cpl/cpv + 1/gamma)``
+
+    临界压力由一般式与停滞点至喉部的冻结干度动量积分式相等确定。该动量式
+    在 ``x0=0`` 时严格退化为过冷分支使用的 ``2*(P0-Pt)/vl0``。
+    """
+
+    def __init__(self, config: RELAPHFConfig | None = None) -> None:
+        self.config = config or RELAPHFConfig()
+
+    @staticmethod
+    def _saturated_state(pressure_pa: float, quality: float) -> IAPWS97:
+        return IAPWS97(P=pressure_pa * 1.0e-6, x=quality)
+
+    @staticmethod
+    def _saturation_properties(pressure_pa: float) -> tuple[float, float, float, float]:
+        liquid = IAPWS97(P=pressure_pa * 1.0e-6, x=0)
+        vapor = IAPWS97(P=pressure_pa * 1.0e-6, x=1)
+        return (
+            float(liquid.v),
+            float(vapor.v),
+            float(liquid.s) * 1.0e3,
+            float(vapor.s) * 1.0e3,
+        )
+
+    def _saturated_liquid_entropy_derivative(self, pressure_pa: float) -> float:
+        relative_step = self.config.derivative_step_fraction
+        step = max(10.0, relative_step * pressure_pa)
+        lower = max(self.config.pressure_floor_pa, pressure_pa - step)
+        upper = min(
+            _WATER_CRITICAL_PRESSURE_PA * (1.0 - 1.0e-9),
+            pressure_pa + step,
+        )
+        if not upper > lower:
+            raise ValueError("无法在当前压力计算饱和液体熵导数")
+        sf_lower = float(self._saturated_state(lower, 0).s) * 1.0e3
+        sf_upper = float(self._saturated_state(upper, 0).s) * 1.0e3
+        return (sf_upper - sf_lower) / (upper - lower)
+
+    @staticmethod
+    def _polytropic_exponent(
+        inlet_quality: float,
+        cp_liquid: float,
+        cp_vapor: float,
+        gamma_vapor: float,
+    ) -> float:
+        """计算 Henry--Fauske 使用的 Tangren 热平衡多变指数。"""
+        capacity_ratio = (1.0 - inlet_quality) * cp_liquid / cp_vapor
+        denominator = capacity_ratio + 1.0 / gamma_vapor
+        eta = (capacity_ratio + 1.0) / denominator
+        if not math.isfinite(eta) or eta <= 1.0:
+            raise RuntimeError("两相入口的热平衡多变指数无效")
+        return eta
+
+    @staticmethod
+    def _momentum_mass_flux_squared(
+        pressure_pa: float,
+        *,
+        p_up: float,
+        inlet_quality: float,
+        v_l0: float,
+        v_g0: float,
+        v_gt: float,
+        eta: float,
+    ) -> float:
+        """计算冻结干度、多变蒸汽膨胀下的动量积分质量通量。"""
+        liquid_integral = (
+            (1.0 - inlet_quality) * v_l0 * (p_up - pressure_pa)
+        )
+
+        # eta 接近 1 时使用对数极限，避免 eta/(eta-1) 的消减误差。
+        if abs(eta - 1.0) < 1.0e-7:
+            vapor_integral = (
+                inlet_quality * v_g0 * p_up * math.log(p_up / pressure_pa)
+            )
+        else:
+            vapor_integral = (
+                inlet_quality
+                * eta
+                / (eta - 1.0)
+                * (p_up * v_g0 - pressure_pa * v_gt)
+            )
+
+        mixture_volume_t = (
+            (1.0 - inlet_quality) * v_l0 + inlet_quality * v_gt
+        )
+        numerator = 2.0 * (liquid_integral + vapor_integral)
+        if numerator <= 0.0 or mixture_volume_t <= 0.0:
+            return math.nan
+        return numerator / (mixture_volume_t * mixture_volume_t)
+
+    def _trial_state(
+        self,
+        pressure_pa: float,
+        *,
+        p_up: float,
+        inlet_quality: float,
+        inlet_entropy: float,
+        v_l0: float,
+        v_g0: float,
+        s_f0: float,
+        s_g0: float,
+        cp_vapor: float,
+        eta: float,
+        gamma_vapor: float,
+    ) -> _TwoPhaseTrialState | None:
+        _, v_g_equilibrium, s_f, s_g = self._saturation_properties(pressure_pa)
+        entropy_gap = s_g - s_f
+        inlet_entropy_gap = s_g0 - s_f0
+        if entropy_gap <= 0.0 or inlet_entropy_gap <= 0.0:
+            return None
+
+        x_equilibrium = (inlet_entropy - s_f) / entropy_gap
+        if x_equilibrium <= 0.0:
+            return None
+        x_equilibrium = min(1.0, x_equilibrium)
+        factor = min(1.0, x_equilibrium / self.config.nonequilibrium_constant)
+        dsf_dp = self._saturated_liquid_entropy_derivative(pressure_pa)
+
+        # 入口已有蒸汽按多变规律膨胀；x0=0 时使用喉部平衡蒸汽比容，确保与
+        # NUREG/IA-0457 式(5)的饱和液体极限连续。
+        if inlet_quality <= 1.0e-12:
+            v_gt = v_g_equilibrium
+        else:
+            v_gt = v_g0 * (pressure_pa / p_up) ** (-1.0 / eta)
+
+        vapor_compression = inlet_quality * v_gt / (eta * pressure_pa)
+        flashing = (
+            (1.0 - inlet_quality) * factor / entropy_gap * dsf_dp
+        )
+        vapor_entropy_correction = (
+            inlet_quality
+            * cp_vapor
+            * (1.0 / eta - 1.0 / gamma_vapor)
+            / (pressure_pa * inlet_entropy_gap)
+        )
+        denominator = vapor_compression + (v_gt - v_l0) * (
+            flashing - vapor_entropy_correction
+        )
+        if denominator <= 0.0 or not math.isfinite(denominator):
+            return None
+
+        g2_hf = 1.0 / denominator
+        g2_momentum = self._momentum_mass_flux_squared(
+            pressure_pa,
+            p_up=p_up,
+            inlet_quality=inlet_quality,
+            v_l0=v_l0,
+            v_g0=v_g0,
+            v_gt=v_gt,
+            eta=eta,
+        )
+        if g2_momentum <= 0.0 or not math.isfinite(g2_momentum):
+            return None
+
+        return _TwoPhaseTrialState(
+            pressure=pressure_pa,
+            equilibrium_quality=x_equilibrium,
+            nonequilibrium_factor=factor,
+            vapor_specific_volume=v_gt,
+            dsf_dp=dsf_dp,
+            g2_hf=g2_hf,
+            g2_momentum=g2_momentum,
+            residual=math.log(g2_momentum / g2_hf),
+        )
+
+    def _find_bracket(self, **trial_arguments: float) -> tuple[_TwoPhaseTrialState, _TwoPhaseTrialState]:
+        p_up = trial_arguments["p_up"]
+        upper = min(
+            p_up * (1.0 - 1.0e-9),
+            _WATER_CRITICAL_PRESSURE_PA * 0.999999,
+        )
+        pressures = np.geomspace(
+            self.config.pressure_floor_pa, upper, self.config.scan_points
+        )
+        valid: list[_TwoPhaseTrialState] = []
+        for pressure in pressures:
+            state = self._trial_state(float(pressure), **trial_arguments)
+            if state is not None and math.isfinite(state.residual):
+                valid.append(state)
+
+        candidates: list[tuple[_TwoPhaseTrialState, _TwoPhaseTrialState]] = []
+        for left, right in zip(valid[:-1], valid[1:]):
+            if left.residual == 0.0:
+                return left, left
+            if left.residual * right.residual <= 0.0:
+                candidates.append((left, right))
+        if not candidates:
+            raise RuntimeError(
+                "未找到两相 Henry--Fauske 临界压力根；请检查入口状态、CNE 或压力范围"
+            )
+        return max(candidates, key=lambda pair: pair[1].pressure)
+
+    def _solve_root(
+        self,
+        left: _TwoPhaseTrialState,
+        right: _TwoPhaseTrialState,
+        **trial_arguments: float,
+    ) -> tuple[_TwoPhaseTrialState, int, bool]:
+        if left.pressure == right.pressure:
+            return left, 0, True
+        a, b = left, right
+        for iteration in range(1, self.config.max_iterations + 1):
+            pressure = math.sqrt(a.pressure * b.pressure)
+            midpoint = self._trial_state(pressure, **trial_arguments)
+            if midpoint is None:
+                raise RuntimeError("两相临界压力求解过程中出现无效热力状态")
+            pressure_error = (b.pressure - a.pressure) / max(pressure, 1.0)
+            if (
+                abs(midpoint.residual) <= 1.0e-10
+                or pressure_error <= self.config.relative_pressure_tolerance
+            ):
+                return midpoint, iteration, True
+            if a.residual * midpoint.residual <= 0.0:
+                b = midpoint
+            else:
+                a = midpoint
+
+        pressure = math.sqrt(a.pressure * b.pressure)
+        midpoint = self._trial_state(pressure, **trial_arguments)
+        if midpoint is None:  # pragma: no cover - 有效根区间已保护
+            raise RuntimeError("两相临界压力迭代结束时状态无效")
+        return midpoint, self.config.max_iterations, False
+
+    def solve(
+        self,
+        p_up: float,
+        h_up: float,
+        p_down: float,
+        diameter: float,
+    ) -> RELAPHFTwoPhaseResult:
+        """计算饱和液体至饱和蒸汽入口的一般 HF 临界流容量。"""
+        values = (p_up, h_up, p_down, diameter)
+        if not all(math.isfinite(value) for value in values):
+            raise ValueError("所有输入必须是有限数值")
+        if not self.config.pressure_floor_pa < p_up < _WATER_CRITICAL_PRESSURE_PA:
+            raise ValueError("上游压力必须位于水三相点以上且低于临界压力")
+        if not 0.0 < p_down < p_up:
+            raise ValueError("下游压力必须满足 0 < p_down < p_up")
+        if diameter <= 0.0:
+            raise ValueError("破口直径必须大于 0")
+
+        liquid0 = self._saturated_state(p_up, 0)
+        vapor0 = self._saturated_state(p_up, 1)
+        h_f0 = float(liquid0.h) * 1.0e3
+        h_g0 = float(vapor0.h) * 1.0e3
+        enthalpy_gap = h_g0 - h_f0
+        inlet_quality = (h_up - h_f0) / enthalpy_gap
+        quality_margin = self.config.saturation_enthalpy_margin / enthalpy_gap
+        if inlet_quality < -quality_margin:
+            raise ValueError("一般两相分支不接受过冷液体入口，请使用过冷分支")
+        if inlet_quality > 1.0 + quality_margin:
+            raise ValueError("一般两相分支不接受过热蒸汽入口")
+        inlet_quality = min(1.0, max(0.0, inlet_quality))
+
+        s_f0 = float(liquid0.s) * 1.0e3
+        s_g0 = float(vapor0.s) * 1.0e3
+        inlet_entropy = (1.0 - inlet_quality) * s_f0 + inlet_quality * s_g0
+        v_l0 = float(liquid0.v)
+        v_g0 = float(vapor0.v)
+        cp_liquid = float(liquid0.cp) * 1.0e3
+        cp_vapor = float(vapor0.cp) * 1.0e3
+        cv_vapor = float(vapor0.cv) * 1.0e3
+        gamma_vapor = cp_vapor / cv_vapor
+        eta = self._polytropic_exponent(
+            inlet_quality, cp_liquid, cp_vapor, gamma_vapor
+        )
+
+        trial_arguments = {
+            "p_up": p_up,
+            "inlet_quality": inlet_quality,
+            "inlet_entropy": inlet_entropy,
+            "v_l0": v_l0,
+            "v_g0": v_g0,
+            "s_f0": s_f0,
+            "s_g0": s_g0,
+            "cp_vapor": cp_vapor,
+            "eta": eta,
+            "gamma_vapor": gamma_vapor,
+        }
+        left, right = self._find_bracket(**trial_arguments)
+        critical, iterations, converged = self._solve_root(
+            left, right, **trial_arguments
+        )
+
+        g_ideal = math.sqrt(critical.g2_hf)
+        g_actual = self.config.discharge_coefficient * g_ideal
+        area = math.pi * diameter * diameter / 4.0
+        relative_residual = abs(
+            critical.g2_momentum - critical.g2_hf
+        ) / max(0.5 * (critical.g2_momentum + critical.g2_hf), 1.0)
+        return RELAPHFTwoPhaseResult(
+            p_up=p_up,
+            h_up=h_up,
+            p_down=p_down,
+            diameter=diameter,
+            area=area,
+            inlet_quality=inlet_quality,
+            critical_pressure=critical.pressure,
+            equilibrium_quality_c=critical.equilibrium_quality,
+            nonequilibrium_factor_c=critical.nonequilibrium_factor,
+            polytropic_exponent=eta,
+            vapor_heat_capacity_ratio=gamma_vapor,
+            vapor_specific_volume_c=critical.vapor_specific_volume,
+            dsf_dp_c=critical.dsf_dp,
+            Gc_ideal=g_ideal,
+            Gc=g_actual,
+            m_flow=g_actual * area,
+            choked=p_down <= critical.pressure,
+            critical_residual=relative_residual,
+            iterations=iterations,
+            converged=converged,
+        )
+
+
+def solve_relap_hf_two_phase(
+    p_up: float,
+    h_up: float,
+    p_down: float,
+    diameter: float,
+    *,
+    config: RELAPHFConfig | None = None,
+) -> RELAPHFTwoPhaseResult:
+    """``RELAPHenryFauskeTwoPhaseSolver.solve`` 的便捷函数接口。"""
+    return RELAPHenryFauskeTwoPhaseSolver(config).solve(
         p_up, h_up, p_down, diameter
     )

@@ -17,6 +17,14 @@
 
 上下文快满会自动压缩，不用主动新开会话。
 
+如果出现：
+
+“无法加载文件 C:\Program Files\nodejs\npm.ps1，因为在此系统上禁止运行脚本”
+
+在同一个端口界面运行命令：
+
+Set-ExecutionPolicy Bypass -Scope Process
+
 ### 模型
 | 命令 | 作用 |
 |---|---|
