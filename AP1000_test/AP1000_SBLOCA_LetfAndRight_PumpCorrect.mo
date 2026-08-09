@@ -566,13 +566,14 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
         use_RCP_calibration_reactor_trip=true,
         RCP_T_coast=6.2,
         RCP_coastExponent=1.136,
-        use_MS_isolation=false,
-        use_FW_isolation=false,
+        use_MS_isolation=true,
+        use_FW_isolation=true,
+        use_secondary_isolation_on_trip=true,
         use_SG_trip_coastdown=false)));
 
-      // 注：模型名中的 FixedSecondary 是早期命名，与实际行为不符。
-      // use_MS_isolation/use_FW_isolation=false 表示"不投隔离"，
-      // 二回路仍由液位控制器与压力自行调节，并非把流量钉在额定值。
+      // 模型名中的 FixedSecondary 是早期兼容名称。当前校准工况在400 s停堆后
+      // 同步触发等效汽轮机蒸汽边界和给水隔离，避免无关的持续SG排热改变
+      // 一回路压力，并把计算终点限定在厂家qRel曲线的有效末端419.3 s。
 
       // 监控主泵惰转特性
       Boolean RCP_trip = PHS.CS.RCP_coastdown.trip "主泵惰转触发信号";
@@ -595,7 +596,7 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
       Real qRel_error_left = qRel_left - qRel_ref "左环路误差";
 
       annotation (experiment(
-        StopTime=450,
+        StopTime=419.3,
         Interval=0.05,
         Tolerance=1e-4,
         __Dymola_Algorithm="Esdirk45a"),
@@ -605,14 +606,14 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
 <ul>
 <li>有效对比窗口只有 12 秒：407.3 → 419.3 s（厂家曲线 RCP_Coastdown_QRel_Reference.txt 的 tau 范围是 0 到 12.0 s，qRel 从 1.0 降到 0.327）</li>
 <li>419.3 s 之后 qRelReference 按 HoldLastPoint 恒定输出 0.327，qRel_error 不再有意义</li>
-<li>二回路不投隔离，给水/蒸汽仅由各自控制器与压力自行调节</li>
+<li>400 s停堆后同步触发二回路隔离：等效蒸汽边界在6 s内关闭，给水按既定行程关闭</li>
 </ul>
 <p><b>时序</b>：0–400 s 满功率稳态 → 400 s 停堆 → 407.3 s 主泵开始惰转（S 信号后 7.3 s 延迟）
 → 407.3–419.3 s 对比厂家曲线 → 419.3 s 后验证已结束。</p>
 <p><b>不验证什么</b>：转速 nRel 是纯时间代数式 1/(1+(tau/T_coast)^n)，与热工水力无关，不需要建模即可验证。
 本工况要验证的是流量 qRel——它由泵扬程、回路阻力、流体密度共同决定，因此必须保证一回路全程单相。</p>
 <p><b>预期现象</b>：</p>
-<p>400 s 停堆使堆芯功率在数十秒内降至衰变热量级，407.3 s 主泵开始惰转。一回路保持单相过冷，热管段温度小幅波动后随二回路排热缓慢下降。</p>
+<p>400 s 停堆使堆芯功率在数十秒内降至衰变热量级，同时切断正常蒸汽负荷与给水。407.3 s 主泵开始惰转；一回路保持单相过冷，419.3 s时两侧qRel相对厂家参考值误差应小于5%。</p>
 <p><b>为什么必须同步停堆</b>：</p>
 <p>15.51 MPa 下堆芯出口过冷度只有约 22 K，额定温升 42.9 K。若停堆不投而仅让主泵惰转，流量降到约 66%（惰转后约 3.5 s，绝对时刻约 410.8 s）堆芯出口即达饱和，全环路进入两相。IF97 在 phase=0 下反复跨区，Newton 迭代会探出 h&lt;0、p&lt;0、p&gt;800 MPa 等非物理试探值，步长被无限压缩——表现为仿真在 413 s 附近既不报错也不推进。停堆是让本工况可积分的前提，不是可选项。</p>
 </html>"));
