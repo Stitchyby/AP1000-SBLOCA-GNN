@@ -1,0 +1,24 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+
+logFile = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/step2_rcp_coastdown_450.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+
+// 阶段2：主泵惰转标定。400 s 停堆，407.3 s 惰转，
+// 有效对比窗口 407.3-419.3 s（厂家曲线仅 12 秒），450 s 停止。
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.Step2_RCP_Coastdown_FixedSecondary",
+  stopTime=450,
+  numberOfIntervals=9000,
+  tolerance=1e-4,
+  method="Esdirk45a",
+  resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/Step2_RCP_Coastdown_450");
+
+Modelica.Utilities.Streams.print(
+  "success=" + String(ok) + "\n" + getLastError(),
+  logFile);
+
+// Keep Dymola open for plotting. Uncomment for unattended batch execution.
+// exit();

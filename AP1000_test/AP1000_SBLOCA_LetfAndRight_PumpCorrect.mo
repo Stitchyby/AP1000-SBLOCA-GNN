@@ -486,6 +486,292 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
         Tolerance=1e-4,
         __Dymola_Algorithm="Esdirk45a"));
     end AP1000_RCP_IntegratedCalibration_Top;
+
+    model AP1000_SBLOCA_6inch_Top
+      "冷管段 6 inch 破口，对标肖玲论文表 4.2；破口在 t=400 s 开启"
+      extends AP1000_SBLOCA_Accident_Top(PHS(data(D_break=0.1524)));
+      annotation (experiment(
+        StopTime=2400,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"));
+    end AP1000_SBLOCA_6inch_Top;
+
+    model AP1000_SBLOCA_4inch_Top
+      "冷管段 4 inch 破口，对标肖玲论文表 4.2；破口在 t=400 s 开启"
+      extends AP1000_SBLOCA_Accident_Top(PHS(data(D_break=0.1016)));
+      annotation (experiment(
+        StopTime=4100,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"));
+    end AP1000_SBLOCA_4inch_Top;
+
+    model AP1000_SBLOCA_2inch_Top
+      "冷管段 2 inch 破口，对标肖玲论文表 4.2；破口在 t=400 s 开启"
+      extends AP1000_SBLOCA_Accident_Top(PHS(data(D_break=0.0508)));
+      annotation (experiment(
+        StopTime=5400,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"));
+    end AP1000_SBLOCA_2inch_Top;
+
+    // ============================================================
+    // 方案 C：分阶段验证
+    // ============================================================
+
+    model Step1_SteadyState_Verification
+      "阶段1：满功率稳态验证 - 无任何扰动，验证热平衡与初始化"
+      extends AP1000_SBLOCA_Top;
+      // 完全继承默认设置：无破口、无停堆、无事故
+      // t_break=1e9, use_CR_control=true, use_SGpump_control=true
+      // use_SG_trip_coastdown=false, use_FW_isolation=false
+
+      // 监控关键稳态指标
+      SI.Pressure p_pressurizer = PHS.pressurizer.drum2Phase.p "稳压器压力应稳定在15.51 MPa";
+      SI.Power Q_core = PHS.coreSubchannel.kinetics.Q_total "堆芯功率应稳定在3400 MW";
+      SI.Temperature T_hotleg = PHS.hotLeg.mediums[2].T "热管段出口温度应稳定在595.5 K";
+      SI.Temperature T_coldleg = PHS.coldleg.mediums[2].T "冷管段入口温度应稳定在552.6 K";
+      SI.Length level_SG1 = PHS.steamGenerator.drum.level "SG1汽包液位";
+      SI.Length level_SG2 = PHS.steamGenerator1.drum.level "SG2汽包液位";
+      SI.MassFlowRate m_RCP1 = PHS.RCP_pump.hydraulicPump.m_flow "右环路主泵流量";
+      SI.MassFlowRate m_RCP2 = PHS.RCP_pump1.hydraulicPump.m_flow "左环路主泵流量";
+
+      annotation (experiment(
+        StopTime=600,
+        Interval=0.05,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"),
+        Documentation(info="<html>
+<p><b>验证目标</b>：</p>
+<ul>
+<li>所有状态变量在600秒内收敛到稳态（变化率 &lt; 0.1%/min）</li>
+<li>稳压器压力稳定在15.51 MPa ± 0.1 MPa</li>
+<li>堆芯功率稳定在3400 MW ± 10 MW</li>
+<li>热管段-冷管段温差稳定在43 K ± 1 K</li>
+<li>SG汽包液位稳定在设计值 ± 0.1 m</li>
+<li>主泵流量稳定在8950 kg/s/台 ± 100 kg/s</li>
+</ul>
+<p><b>判定标准</b>：</p>
+<p>若上述指标在600秒后仍持续漂移或出现振荡，说明初始化或基础组件建模有问题。</p>
+</html>"));
+    end Step1_SteadyState_Verification;
+
+    model Step2_RCP_Coastdown_FixedSecondary
+      "阶段2：主泵惰转验证 - 同步停堆，单独验证主泵水力模型"
+      extends AP1000_SBLOCA_Top(PHS(CS(
+        t_break=1e9,
+        use_RCP_only_time_debug=true,
+        t_RCP_only_debug=400,
+        use_RCP_calibration_reactor_trip=true,
+        RCP_T_coast=6.2,
+        RCP_coastExponent=1.136,
+        use_MS_isolation=false,
+        use_FW_isolation=false,
+        use_SG_trip_coastdown=false)));
+
+      // 注：模型名中的 FixedSecondary 是早期命名，与实际行为不符。
+      // use_MS_isolation/use_FW_isolation=false 表示"不投隔离"，
+      // 二回路仍由液位控制器与压力自行调节，并非把流量钉在额定值。
+
+      // 监控主泵惰转特性
+      Boolean RCP_trip = PHS.CS.RCP_coastdown.trip "主泵惰转触发信号";
+      Real nRel = PHS.CS.RCP_coastdown.nRel "归一化转速";
+      Real qRel_right = PHS.RCP_pump.RCP_qRel "右环路归一化流量";
+      Real qRel_left = PHS.RCP_pump1.RCP_qRel "左环路归一化流量";
+
+      Modelica.Blocks.Sources.CombiTimeTable qRelReference(
+        tableOnFile=true,
+        tableName="pumpQRel",
+        fileName=Modelica.Utilities.Files.loadResource(
+          "modelica://TRANSFORM/Resources/Data/AP1000/RCP_Coastdown_QRel_Reference.txt"),
+        columns={2},
+        smoothness=Modelica.Blocks.Types.Smoothness.LinearSegments,
+        extrapolation=Modelica.Blocks.Types.Extrapolation.HoldLastPoint,
+        shiftTime=407.3)
+        "厂家修正归一化流量曲线，时间零点对齐主泵开始惰转时刻（400+7.3）";
+      Real qRel_ref = qRelReference.y[1] "厂家参考值";
+      Real qRel_error_right = qRel_right - qRel_ref "右环路误差";
+      Real qRel_error_left = qRel_left - qRel_ref "左环路误差";
+
+      annotation (experiment(
+        StopTime=450,
+        Interval=0.05,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"),
+        Documentation(info="<html>
+<p><b>验证目标</b>：标定主泵水力模型的两个参数 RCP_T_coast=6.2 与 RCP_coastExponent=1.136，
+判据是归一化流量 qRel 与厂家曲线误差 &lt; 5%。</p>
+<ul>
+<li>有效对比窗口只有 12 秒：407.3 → 419.3 s（厂家曲线 RCP_Coastdown_QRel_Reference.txt 的 tau 范围是 0 到 12.0 s，qRel 从 1.0 降到 0.327）</li>
+<li>419.3 s 之后 qRelReference 按 HoldLastPoint 恒定输出 0.327，qRel_error 不再有意义</li>
+<li>二回路不投隔离，给水/蒸汽仅由各自控制器与压力自行调节</li>
+</ul>
+<p><b>时序</b>：0–400 s 满功率稳态 → 400 s 停堆 → 407.3 s 主泵开始惰转（S 信号后 7.3 s 延迟）
+→ 407.3–419.3 s 对比厂家曲线 → 419.3 s 后验证已结束。</p>
+<p><b>不验证什么</b>：转速 nRel 是纯时间代数式 1/(1+(tau/T_coast)^n)，与热工水力无关，不需要建模即可验证。
+本工况要验证的是流量 qRel——它由泵扬程、回路阻力、流体密度共同决定，因此必须保证一回路全程单相。</p>
+<p><b>预期现象</b>：</p>
+<p>400 s 停堆使堆芯功率在数十秒内降至衰变热量级，407.3 s 主泵开始惰转。一回路保持单相过冷，热管段温度小幅波动后随二回路排热缓慢下降。</p>
+<p><b>为什么必须同步停堆</b>：</p>
+<p>15.51 MPa 下堆芯出口过冷度只有约 22 K，额定温升 42.9 K。若停堆不投而仅让主泵惰转，流量降到约 66%（惰转后约 3.5 s，绝对时刻约 410.8 s）堆芯出口即达饱和，全环路进入两相。IF97 在 phase=0 下反复跨区，Newton 迭代会探出 h&lt;0、p&lt;0、p&gt;800 MPa 等非物理试探值，步长被无限压缩——表现为仿真在 413 s 附近既不报错也不推进。停堆是让本工况可积分的前提，不是可选项。</p>
+</html>"));
+    end Step2_RCP_Coastdown_FixedSecondary;
+
+    model Step3_ReactorTrip_FixedRCP
+      "阶段3：停堆验证 - 固定主泵转速，单独验证二回路液位控制"
+      extends AP1000_SBLOCA_Top(PHS(CS(
+        t_break=1e9,
+        use_RCP_calibration_reactor_trip=true,
+        t_RCP_only_debug=400,
+        use_RCP_only_time_debug=false,
+        use_MS_isolation=true,
+        use_FW_isolation=true,
+        use_SG_trip_coastdown=false)));
+
+      // 监控停堆后二回路响应
+      Boolean reactor_trip = PHS.CS.tripSignal "反应堆停堆信号";
+      SI.Power Q_core = PHS.coreSubchannel.kinetics.Q_total "堆芯功率（停堆后降至衰变热）";
+      SI.Length level_SG1 = PHS.steamGenerator.drum.level "SG1汽包液位";
+      SI.Length level_SG2 = PHS.steamGenerator1.drum.level "SG2汽包液位";
+      SI.MassFlowRate m_FW1 = PHS.FW_massFlowRate.m_flow "SG1给水流量";
+      SI.MassFlowRate m_FW2=PHS.FW_massFlowRate1.m_flow "SG2给水流量";
+      SI.MassFlowRate m_RCP1=PHS.RCP_pump.hydraulicPump.m_flow
+        "右环路主泵流量";
+      SI.MassFlowRate m_RCP2=PHS.RCP_pump1.hydraulicPump.m_flow
+        "左环路主泵流量";
+      Real MSIV_opening=PHS.CS.MSIV_opening_cmd.y "主蒸汽隔离阀开度";
+
+      annotation (experiment(
+          StopTime=600,
+          Interval=0.05,
+          Tolerance=1e-4,
+          __Dymola_Algorithm="Esdirk45a"), Documentation(info="<html>
+<p><b>验证目标</b>：</p>
+<ul>
+<li>400秒停堆后，堆芯功率在30秒内降至衰变热水平（约200 MW）</li>
+<li>主蒸汽隔离阀在6秒内关闭（400-406秒）</li>
+<li>给水流量在S信号后逐渐隔离</li>
+<li>汽包液位在±0.5 m范围内稳定，不满溢</li>
+</ul>
+<p><b>关键测试</b>：</p>
+<p>主泵保持额定转速（不惰转），验证二回路给水/蒸汽控制能否追随一次侧功率变化。若此工况通过，说明二回路控制逻辑正确。</p>
+<p><b>已知问题</b>：</p>
+<p style=\"color:red;\">此工况在527秒因汽包满溢而失败，证明二回路给水控制存在根本缺陷。需要使用 Step3_Fixed 修复版本。</p>
+</html>"));
+    end Step3_ReactorTrip_FixedRCP;
+
+    model Step3_Fixed_EnhancedControl_Decoupled
+      "阶段3修复版（增强控制+解耦架构）：独立二回路隔离信号"
+      extends AP1000_SBLOCA_Top(PHS(CS(
+        t_break=1e9,
+        use_RCP_calibration_reactor_trip=true,
+        t_RCP_only_debug=400,
+        use_RCP_only_time_debug=false,
+        use_MS_isolation=true,
+        use_FW_isolation=true,
+        use_secondary_isolation_on_trip=true,
+        use_SG_trip_coastdown=false,
+        K_FW_level=500,
+        FW_level_correction_max=470)));
+
+      Boolean reactor_trip = PHS.CS.tripSignal;
+      Boolean S_signal = PHS.CS.S_signal "应始终为 false（无破口）";
+      SI.Power Q_core = PHS.coreSubchannel.kinetics.Q_total;
+      SI.Length level_SG1 = PHS.steamGenerator.drum.level;
+      SI.Length level_SG2 = PHS.steamGenerator1.drum.level;
+      SI.MassFlowRate m_FW1 = PHS.FW_massFlowRate.m_flow;
+      SI.MassFlowRate m_FW2 = PHS.FW_massFlowRate1.m_flow;
+      SI.MassFlowRate m_RCP1 = PHS.RCP_pump.hydraulicPump.m_flow;
+      SI.MassFlowRate m_RCP2 = PHS.RCP_pump1.hydraulicPump.m_flow;
+      Real MSIV_opening = PHS.CS.MSIV_opening_cmd.y;
+      Real CMT_opening = PHS.actuatorBus.CMT_INJ_opening "应始终为 0";
+      Real ACC_opening = PHS.actuatorBus.ACC_opening "应始终为 0";
+
+      annotation (experiment(
+          StopTime=600,
+          Interval=0.05,
+          Tolerance=1e-4,
+          __Dymola_Algorithm="Esdirk45a"),
+        Documentation(info="<html>
+<p><b>增强控制+解耦架构修复方案</b>：</p>
+<p>在增强控制基础上，添加独立停堆隔离信号，与被动安全系统解耦。</p>
+<ul>
+<li><b>K_FW_level</b>：100 → 500 kg/(s·m)（提高5倍）</li>
+<li><b>FW_level_correction_max</b>：0.1 → 0.5 倍额定流量（±94 → ±470 kg/s）</li>
+<li><b>use_secondary_isolation_on_trip=true</b>：停堆后立即触发给水隔离，不依赖S信号</li>
+</ul>
+<p><b>关键验证点</b>：</p>
+<ul>
+<li>400 s 停堆，堆芯功率降至约 200 MW（衰变热）</li>
+<li>400 s 主蒸汽隔离阀关闭（S型曲线，6 s完成）</li>
+<li>400 s 给水开始隔离（通过独立停堆信号触发）</li>
+<li>汽包液位稳定在 ±1.0 m 范围内，不满溢</li>
+<li><b>CMT/ACC/PRHR/ADS/IRWST 全部保持关闭</b>（不依赖S信号）</li>
+</ul>
+<p><b>未来破口实验的兼容性</b>：</p>
+<p>将 use_secondary_isolation_on_trip 设为 false，恢复原始 S 信号主导逻辑，
+所有被动安全系统按设计时序动作。</p>
+</html>"));
+    end Step3_Fixed_EnhancedControl_Decoupled;
+
+    model Step4_Integrated_ReactorTrip_RCP_Coastdown
+      "阶段4：停堆+主泵惰转集成验证 - 前三步通过后的完整工况"
+      extends AP1000_SBLOCA_Top(PHS(CS(
+        t_break=1e9,
+        use_RCP_only_time_debug=true,
+        use_RCP_calibration_reactor_trip=true,
+        t_RCP_only_debug=400,
+        RCP_T_coast=6.2,
+        RCP_coastExponent=1.136,
+        use_MS_isolation=true,
+        use_FW_isolation=true,
+        use_secondary_isolation_on_trip=true,
+        use_SG_trip_coastdown=false,
+        K_FW_level=500,
+        FW_level_correction_max=470)));
+
+      // 综合监控
+      Boolean reactor_trip = PHS.CS.tripSignal "400 s起应为true";
+      Boolean RCP_trip = PHS.CS.RCP_coastdown.trip "407.3 s起应为true";
+      SI.Power Q_core = PHS.coreSubchannel.kinetics.Q_total;
+      Real nRel = PHS.CS.RCP_coastdown.nRel;
+      Real qRel_right = PHS.RCP_pump.RCP_qRel;
+      Real qRel_left = PHS.RCP_pump1.RCP_qRel;
+      SI.Length level_SG1 = PHS.steamGenerator.drum.level;
+      SI.Length level_SG2 = PHS.steamGenerator1.drum.level;
+      SI.MassFlowRate m_flow_core = PHS.coreSubchannel.port_a.m_flow "堆芯流量（自然循环建立指标）";
+
+      Modelica.Blocks.Sources.CombiTimeTable qRelReference(
+        tableOnFile=true,
+        tableName="pumpQRel",
+        fileName=Modelica.Utilities.Files.loadResource(
+          "modelica://TRANSFORM/Resources/Data/AP1000/RCP_Coastdown_QRel_Reference.txt"),
+        columns={2},
+        smoothness=Modelica.Blocks.Types.Smoothness.LinearSegments,
+        extrapolation=Modelica.Blocks.Types.Extrapolation.HoldLastPoint,
+        shiftTime=407.3);
+      Real qRel_ref = qRelReference.y[1];
+
+      annotation (experiment(
+        StopTime=600,
+        Interval=0.05,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"),
+        Documentation(info="<html>
+<p><b>验证目标</b>：</p>
+<ul>
+<li>这是你原始想跑的工况，但需要前三步都通过才能运行</li>
+<li>停堆（400 s）+ 主泵惰转（407.3 s）+ 二回路联动</li>
+<li>验证一回路自然循环能否建立（堆芯流量应稳定在2000-3000 kg/s）</li>
+<li>验证二回路能否在低功率下维持热平衡</li>
+</ul>
+<p><b>成功标准</b>：</p>
+<p>600秒内无数值崩溃，汽包液位稳定，堆芯流量收敛到自然循环值。</p>
+</html>"));
+    end Step4_Integrated_ReactorTrip_RCP_Coastdown;
+
   end Examples;
 
   model CS_Default
@@ -2798,14 +3084,6 @@ unused Reynolds and Schmidt calculations for low-density SBLOCA states.</p>
       "双曲线惰转时间常数；按厂家归一化流量图像读取范围给出的首轮标定值";
     parameter Real coastExponent(min=0.5, max=2)=1
       "广义双曲线形状指数；1保持原双曲线，候选拟合值为1.136";
-    parameter Boolean use_transition_time_grid=false
-      "在低速惰转窗口产生数值时间事件，不改变转速或水力边界";
-    parameter SI.Time transitionGridStart=8
-      "从开始惰转起，数值时间网格的起始时刻";
-    parameter SI.Time transitionGridEnd=25
-      "从开始惰转起，数值时间网格的结束时刻";
-    parameter SI.Time transitionGridInterval(min=Modelica.Constants.small)=0.25
-      "低速惰转窗口内的数值落点间隔";
     input Boolean S_signal "保护与安全监测系统 S 信号";
     Modelica.Blocks.Interfaces.RealOutput N_command(unit="rev/min")
       "主泵转速指令";
@@ -2813,8 +3091,6 @@ unused Reynolds and Schmidt calculations for low-density SBLOCA states.</p>
     output Boolean trip "达到延迟时间、正在惰转";
     output SI.Time tTrip "主泵开始惰转的绝对时刻；未触发时为 -1";
     output SI.Time tau "从主泵开始惰转起计时";
-    output Integer transitionGridIndex
-      "仅用于限制低速惰转阶段积分步长的离散计数，不参与物理方程";
 
   protected
     discrete SI.Time t_S(start=-1, fixed=true) "首次 S 信号时刻";
@@ -2827,14 +3103,6 @@ unused Reynolds and Schmidt calculations for low-density SBLOCA states.</p>
     tau = if trip then time - tTrip else 0;
     nRel = if trip then 1/(1 + (tau/T_coast)^coastExponent) else 1;
     N_command = N_nominal*nRel;
-    transitionGridIndex =
-      if not use_transition_time_grid or not trip or
-        tau < transitionGridStart then 0
-      elseif tau < transitionGridEnd then
-        1 + integer((tau - transitionGridStart)/transitionGridInterval)
-      else
-        1 + integer((transitionGridEnd - transitionGridStart)/
-          transitionGridInterval);
     annotation (Documentation(info="<html><p>第一版采用可调双曲线转速函数。金高俊论文图 1 为归一化流量而非转速，故 T_coast=5.6 s 仅是图像读取范围对应的初始标定值，后续必须通过完整一回路计算得到 Q/Q0 后再校准。</p></html>"));
   end RCP_CoastdownControl;
 
@@ -3332,8 +3600,8 @@ restored by changing the two plant instance types back to that class.</p>
     Fluid.Sensors.Temperature          T_Core_Inlet(redeclare package Medium =
           Modelica.Media.Water.StandardWater)
       annotation (Placement(transformation(extent={{-140,-210},{-148,-218}})));
-    Fluid.Sensors.Temperature          T_Core_Outlet(redeclare package Medium
-        = Modelica.Media.Water.StandardWater)
+    Fluid.Sensors.Temperature          T_Core_Outlet(redeclare package Medium =
+          Modelica.Media.Water.StandardWater)
       annotation (Placement(transformation(extent={{-140,-84},{-148,-76}})));
     BaseClasses.RealExpression_NoName RCS_pressurizer(
       y=pressurizer.reliefPort.p)
@@ -3731,8 +3999,11 @@ restored by changing the two plant instance types back to that class.</p>
 
     Fluid.FittingsAndResistances.MultiPort coldBreak_Junction(
       redeclare package Medium = Medium_PHTS,
-      nPorts_b=5)
-      "无状态破口分流节点；压力与热力学状态由上游冷段端部承担，避免额外5 m3节点状态并入冷段导数级非线性环"
+      nPorts_b=2)
+      "无状态破口分流节点；压力与热力学状态由上游冷段端部承担，避免额外5 m3节点状态并入冷段导数级非线性环。
+       ports_b[1] 去 coldLegMerge（继续流向下降段），ports_b[2] 去 breakmodel（破口排放）。
+       MultiPort 内部强制 ports_b.p 全部等于 port_a.p，因此每个 ports_b[i] 只能接一个组件，
+       否则并联零阻力路径上的流量分配不唯一，方程组奇异。"
       annotation (Placement(transformation(extent={{2,6},{-2,-6}},
           rotation=0,
           origin={22,-242})));
@@ -4242,8 +4513,11 @@ restored by changing the two plant instance types back to that class.</p>
     TRANSFORM.Fluid.FittingsAndResistances.MultiPort
                                                    coldLegMerge1(
       redeclare package Medium = Medium_PHTS,
-      nPorts_b=3)
-      "无内部物性状态的完整侧两根冷管段汇合点"  annotation (Placement(transformation(
+      nPorts_b=2)
+      "无内部物性状态的完整侧两根冷管段汇合点。
+       ports_b[1] 接 coldleg1.port_b，ports_b[2] 接 coldleg2.port_b，一一对应。
+       同 coldBreak_Junction：MultiPort 强制 ports_b 全等压，一个组件不可接多个 ports_b。"
+                                                annotation (Placement(transformation(
       extent={{-2.5,-5.5},{2.5,5.5}},
       rotation=180,
       origin={-169.5,-232.5})));
@@ -4354,7 +4628,7 @@ restored by changing the two plant instance types back to that class.</p>
       annotation (Line(points={{30,-218},{16,-218},{16,-228.3}},
         color={0,127,255}));
     connect(coldBreak_Junction.ports_b[1], coldLegMerge.ports_b[2])
-      annotation (Line(points={{20,-241.04},{16,-241.04},{16,-229.7}},
+      annotation (Line(points={{20,-241.4},{16,-241.4},{16,-229.7}},
         color={0,127,255}));
     connect(coldLegMerge.port_a, res_downcomer.port_a)
       annotation (Line(points={{10,-229},{-54.15,-229}},
@@ -4673,9 +4947,9 @@ restored by changing the two plant instance types back to that class.</p>
     connect(res_coldLegIntact2.port_a, coldleg2.port_a) annotation (Line(points={{-212.15,
             -244},{-206,-244}},          color={0,127,255}));
     connect(coldleg1.port_b, coldLegMerge1.ports_b[1]) annotation (Line(points={{-182,
-            -222},{-172,-222},{-172,-231.767}},              color={0,127,255}));
+            -222},{-172,-222},{-172,-231.95}},               color={0,127,255}));
     connect(coldleg2.port_b, coldLegMerge1.ports_b[2]) annotation (Line(points={{-182,
-            -244},{-172,-244},{-172,-232.5}},                color={0,127,255}));
+            -244},{-172,-244},{-172,-233.05}},               color={0,127,255}));
     connect(coldLegMerge1.port_a, res_downcomer1.port_b) annotation (Line(
           points={{-167,-232.5},{-159.85,-232.5}},             color={0,127,255}));
     connect(actuatorBus.RCP_N_command, RCP_pump1.N_command) annotation (Line(
@@ -4692,21 +4966,13 @@ restored by changing the two plant instance types back to that class.</p>
         thickness=0.5));
 
     connect(breakmodel.port_b, coldBreak_Junction.ports_b[2]) annotation (Line(points={{-8.28,
-            -262.52},{20,-262.52},{20,-241.52}},      color={0,127,255}));
+            -262.52},{20,-262.52},{20,-242.6}},       color={0,127,255}));
     connect(actuatorBus.coldBreak_opening, breakmodel.opening) annotation (Line(
         points={{30.1,100.1},{-70,100.1},{-70,100},{-286,100},{-286,-264},{
             -41.34,-264},{-41.34,-262.52}},
         color={111,216,99},
         pattern=LinePattern.Dash,
         thickness=0.5));
-    connect(coldLegMerge1.ports_b[3], coldleg1.port_b) annotation (Line(points=
-            {{-172,-233.233},{-172,-222},{-182,-222}}, color={0,127,255}));
-    connect(coldBreak_Junction.port_a, coldBreak_Junction.ports_b[3])
-      annotation (Line(points={{24,-242},{20,-242}}, color={0,127,255}));
-    connect(coldBreak_Junction.ports_b[4], breakmodel.port_b) annotation (Line(
-          points={{20,-242.48},{20,-262.52},{-8.28,-262.52}}, color={0,127,255}));
-    connect(coldBreak_Junction.ports_b[5], breakmodel.port_b) annotation (Line(
-          points={{20,-242.96},{20,-262.52},{-8.28,-262.52}}, color={0,127,255}));
     annotation (
       defaultComponentName="PHS",
       Diagram(coordinateSystem(preserveAspectRatio=false, extent={{-300,-280},{
@@ -5105,6 +5371,8 @@ restored by changing the two plant instance types back to that class.</p>
       "每级等效 ADS 的开启斜坡时间";
     parameter SI.Time ADS4_open_time=5
       "等效 ADS-4 通道开启斜坡时间";
+    parameter Boolean use_secondary_isolation_on_trip=false
+      "停堆后立即触发二回路隔离（给水+主蒸汽），不依赖 S 信号，用于无破口校准工况";
     parameter SI.Time ADS2_delay_after_ADS1=48
       "ADS-1 后 ADS-2 动作延迟";
     parameter SI.Time ADS3_delay_after_ADS2=120
@@ -5276,25 +5544,29 @@ restored by changing the two plant instance types back to that class.</p>
       annotation (Placement(transformation(extent={{20,52},{42,68}})));
 
     Modelica.Blocks.Sources.RealExpression FWpump_cmd_1(y=if
-          use_FW_isolation and S_signal and
-          time_after_S >= FW_delay_after_S then FWpump_bias*(1 -
-          (1 - FW_flow_frac_min)*min(1, (time_after_S -
-          FW_delay_after_S)/FW_close_time)) else min(FWpump_max, max(FWpump_min,
+          (use_FW_isolation and S_signal and
+          time_after_S >= FW_delay_after_S) or
+          (use_secondary_isolation_on_trip and tripSignal and
+          time_after_trip >= FW_delay_after_S) then FWpump_bias*(1 -
+          (1 - FW_flow_frac_min)*min(1, (if S_signal then time_after_S else
+          time_after_trip - FW_delay_after_S)/FW_close_time)) else min(FWpump_max, max(FWpump_min,
           FWpump_bias + max(-FW_level_correction_max,
           min(FW_level_correction_max, K_FW_level*(data.level_SG_drum_start -
           SG_drum_level_1_bus.y))))))
-      "SG 1 名义给水加有限幅汽包液位P修正；S 信号后隔离逻辑优先"
+      "SG 1 名义给水加有限幅汽包液位P修正；S 信号或独立停堆隔离信号后隔离逻辑优先"
       annotation (Placement(transformation(extent={{20,40},{42,56}})));
 
     Modelica.Blocks.Sources.RealExpression FWpump_cmd_2(y=if
-          use_FW_isolation and S_signal and
-          time_after_S >= FW_delay_after_S then FWpump_bias*(1 -
-          (1 - FW_flow_frac_min)*min(1, (time_after_S -
-          FW_delay_after_S)/FW_close_time)) else min(FWpump_max, max(FWpump_min,
+          (use_FW_isolation and S_signal and
+          time_after_S >= FW_delay_after_S) or
+          (use_secondary_isolation_on_trip and tripSignal and
+          time_after_trip >= FW_delay_after_S) then FWpump_bias*(1 -
+          (1 - FW_flow_frac_min)*min(1, (if S_signal then time_after_S else
+          time_after_trip - FW_delay_after_S)/FW_close_time)) else min(FWpump_max, max(FWpump_min,
           FWpump_bias + max(-FW_level_correction_max,
           min(FW_level_correction_max, K_FW_level*(data.level_SG_drum_start -
           SG_drum_level_2_bus.y))))))
-      "SG 2 名义给水加有限幅汽包液位P修正；S 信号后隔离逻辑优先"
+      "SG 2 名义给水加有限幅汽包液位P修正；S 信号或独立停堆隔离信号后隔离逻辑优先"
       annotation (Placement(transformation(extent={{20,28},{42,44}})));
 
     Modelica.Blocks.Sources.RealExpression MSIV_opening_cmd(
@@ -5311,10 +5583,6 @@ restored by changing the two plant instance types back to that class.</p>
       tripDelay=RCP_delay_after_S,
       T_coast=RCP_T_coast,
       coastExponent=RCP_coastExponent,
-      use_transition_time_grid=false,
-      transitionGridStart=12,
-      transitionGridEnd=16,
-      transitionGridInterval=0.5,
       S_signal=S_signal or (use_RCP_only_time_debug and
         time >= t_RCP_only_debug))
       annotation (Placement(transformation(extent={{20,28},{42,44}})));

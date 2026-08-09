@@ -1,0 +1,22 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+
+logFile = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/step1_steady_state_600.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.Step1_SteadyState_Verification",
+  stopTime=600,
+  numberOfIntervals=12000,
+  tolerance=1e-4,
+  method="Esdirk45a",
+  resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/Step1_SteadyState_600");
+
+Modelica.Utilities.Streams.print(
+  "success=" + String(ok) + "\n" + getLastError(),
+  logFile);
+
+// Keep Dymola open for plotting. Uncomment for unattended batch execution.
+// exit();
