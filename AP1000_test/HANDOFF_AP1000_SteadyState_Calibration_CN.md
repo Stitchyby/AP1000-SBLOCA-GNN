@@ -3034,3 +3034,179 @@ exposeState_b_shell=false;
 
 下一步由用户重新加载并执行 `checkModel`，随后短时运行。若仍在启动阶段失败，
 先读取新的 `simulation.nonlinear[*]` 组成，不处理489 s尾段。
+
+---
+
+## 15. 2026-08-06 结构奇异性根因定位（Claude Code）
+
+### 15.1 结论
+模型当前**无法翻译**（不是"求解器卡住"），Dymola 报 `structurally singular`。
+这与 8/4 之前"跑到 420 s 失败"是两个不同性质的问题，中间模型被改动过
+（`AP1000_SBLOCA_LetfAndRight_PumpCorrect.mo` 时间戳 8/5 14:46，在 initial
+commit 之前）。**8/4 的 420 s 失败日志已不代表当前模型状态**，不要再据此调参。
+
+### 15.2 已修复：coldBreak_Junction 接线超定
+Dymola 逐字点名（`check_translate_baseline.log:266-283`）：
+```
+Part of the problem for Real elements is overdetermined.
+There are 2 scalar equations too many in the set:
+  PHS.coldBreak_Junction.ports_b[2].p = PHS.breakmodel.port_b.p;
+  PHS.coldBreak_Junction.ports_b[4].p = PHS.breakmodel.port_b.p;
+  PHS.coldBreak_Junction.ports_b[5].p = PHS.breakmodel.port_b.p;
+```
+原接线有三处错误：`breakmodel.port_b` 被同时接到 `ports_b[2]/[4]/[5]`；
+`port_a` 直接接到 `ports_b[3]`（节点自接自己）；`nPorts_b=5` 但只需 2 个。
+`MultiPort.mo:29-35` 的断言明确禁止一个 ports_b 接多个组件，而这里是反向
+违规（一个组件接多个 ports_b），断言拦不住，但 `ports_b.p = fill(port_a.p,
+nPorts_b)` 强制三个端口等压 + 流量分配方程 → 并联零阻力路径流量不唯一。
+
+已改为 `nPorts_b=2`，`ports_b[1]`→coldLegMerge，`ports_b[2]`→breakmodel，
+删除 3 条冗余 connect。超定部分消除。
+
+### 15.3 未解决：仍有 3 个方程欠定
+同一份日志下半段（`:284` 起）：
+```
+Part of the problem for Real elements is underdetermined.
+3 scalar Real equations are missing.
+Indeterminate variables declared as inputs:
+  PHS.ACC_Valve.opening / ACC_Valve1.opening
+  PHS.actuatorBus.*（ACC/ADS4/ADS123/CMT_INJ/IRWST/PRHR/PZR_spray/...）
+```
+同时有警告：`Some connectors are not connected from the outside:
+PHS.actuatorBus / PHS.sensorBus`，以及
+```
+There are no unknowns that can be solved from the equations:
+  PHS.ED.actuatorBus.FWpump_m_flow = PHS.CS.actuatorBus.FWpump_m_flow;
+  PHS.actuatorBus.FWpump_m_flow    = PHS.CS.actuatorBus.FWpump_m_flow;
+```
+指向控制总线：`PHS` 自身的 `actuatorBus/sensorBus` 对外悬空，而内部
+`ED` 与 `CS` 又各自连了一份同名信号，形成"同一信号被两处驱动 + 外层无驱动"。
+下一步应查 `AP1000_SBLOCA` 类内 actuatorBus/sensorBus 的连接结构，
+而非继续调整流体侧状态/初值。
+
+### 15.4 复现路线（已按论文修正顺序）
+论文基准见 `AP1000_SBLOCA_XiaoLing_Benchmark_CN.md`（表 4.2 全序列）。
+关键认知修正：**2inch 最慢（IRWST 4878 s），6inch 最快（1982 s）**，
+历史脚本一律 `stopTime=600`，连 2inch 的 ACC（635 s）都到不了。
+故顺序为 6inch → 4inch → 2inch，而非按尺寸从小到大。
+
+已建三个专用入口（编译期修饰 `D_break`，避免运行时覆写结构参数的不确定性）：
+`Examples.AP1000_SBLOCA_6inch_Top`（D=0.1524, StopTime=2400）
+`Examples.AP1000_SBLOCA_4inch_Top`（D=0.1016, StopTime=4100）
+`Examples.AP1000_SBLOCA_2inch_Top`（D=0.0508, StopTime=5400）
+
+注：`Advanced.AssertNonLinearInsideMinMax = false`（8/4 脚本里有）经测试
+**与本次奇异性无关**，加与不加报错完全相同。
+
+### 15.5 待补能力
+论文破口经历"欠冷喷放 → 两相喷放 → 饱和蒸汽喷放"三阶段。当前 HF 破口模型
+按 HF_RBF 文档记载"有意拒绝入口两相和入口蒸汽状态"，只覆盖第一阶段。
+2inch 工况 4878 s 里绝大部分是两相/蒸汽喷放，**此项必补**。
+
+---
+
+## 16. 2026-08-09 等效二回路协调控制与稳态复核（Codex）
+
+### 16.1 修改原因
+
+本模型不建立汽轮机、凝汽器和完整给水系统，但原等效边界存在两个结构问题：
+
+- 总抽汽量长期固定在额定值，仅用时间函数表示隔离，普通停堆后仍按满功率抽汽；
+- 单台给水采用固定额定偏置加液位P修正，没有蒸汽流量前馈和积分作用。
+
+在无破口同步停堆的Step2中，旧控制使SG压力快速下降、汽包发生两相膨胀并在
+约420.34 s出现满筒断言。该断言是失稳后的第一个越界位置，不是可以脱离上游
+能量失配单独处理的根因。
+
+### 16.2 当前等效二回路控制
+
+主蒸汽总抽取采用：
+
+```text
+mSteamCmd = saturation(Q_SG_filtered/delta_h_secondary
+                       + Kp_pressure*(p_SG_average-p_SG_set)
+                       + steamPressureIntegral)
+            * MSIV_opening
+```
+
+- `Q_SG_filtered`由两台SG一次侧实际流量和进出口焓降得到，滤波时间2 s；
+- 压力PI维持两台SG平均蒸汽压力，积分时间20 s；
+- 流量限制为0到额定总蒸汽流量的120%；
+- 正常停堆时控制器按实际传热负荷自动减载，不再保持额定抽汽；
+- S信号或显式`use_secondary_isolation_on_trip=true`时，主蒸汽阀用6 s S形曲线关闭；
+- 隔离开始后冻结压力积分器，并带输出限幅抗积分饱和。
+
+每台SG给水采用简化三冲量控制：
+
+```text
+mFW_i = saturation(mSteam_i
+                   + K_level*(level_set-level_i)
+                   + FWLevelIntegral_i)
+        * FW_isolation_factor
+```
+
+- 本台实际蒸汽流量作为质量前馈；
+- 汽包液位PI只负责库存修正，`K_FW_level=200 kg/(s.m)`、积分时间30 s；
+- 给水限制为0到单台额定流量的150%，并带抗积分饱和；
+- 隔离时积分器立即冻结；给水在信号后2 s开始关闭，随后5 s平滑关闭，
+  即在信号后7 s完成，匹配handoff已记录的论文2--7 s窗口。
+
+`use_MS_isolation/use_FW_isolation`现在表示S信号触发的真实隔离；普通停堆与
+隔离不再混为同一个动作。无破口调试若确实要求停堆即隔离，必须显式设置
+`use_secondary_isolation_on_trip=true`。
+
+### 16.3 验证结果
+
+修改后Step2模型检查通过，方程数与未知量均为30316，无新增可扩展总线警告。
+
+固定主泵、普通停堆工况成功到450 s：
+
+- SG平均压力最终回到约5.763 MPa；
+- 总蒸汽指令由约1895 kg/s降至22.6 kg/s；
+- 给水随蒸汽流量下降，随后由液位PI适当回升；
+- 两台汽包均未满溢。
+
+显式停堆隔离工况成功到430 s：
+
+- 主蒸汽在406 s完全关闭；
+- 给水按修正后的时序在407 s完全关闭；
+- 隔离后PI积分项保持不变，无积分饱和；
+- 430 s两台汽包液位约1.72 m，无满筒断言。
+
+无扰动稳态延长到1200 s后，主要结果为：
+
+|指标|1200 s结果|参考/判断|
+|---|---:|---|
+|堆芯功率|3419.3 MW|相对3415 MW为+0.125%，可接受|
+|稳压器压力|15.505 MPa|相对15.513 MPa偏差约-0.008 MPa|
+|压力容器入口温度|281.19 degC|DCD约280.67 degC|
+|压力容器混合出口温度|321.85 degC|DCD约321.11 degC|
+|一次侧温升|40.66 K|DCD对应约40.44 K|
+|两等效泵组流量|各7583.6 kg/s|参考各7585.1 kg/s|
+|SG平均蒸汽压力|5.76402 MPa|与控制定值基本一致|
+|两台汽包液位|各约2.92315 m|定值2.92236 m|
+|总蒸汽流量|约1894.8 kg/s|比名义值高约0.46%|
+|单台给水流量|约947.08 kg/s|比名义值高约0.36%|
+
+最后60 s汽包液位漂移约0.018%/min，小于0.1%/min判据。压力PI积分项约
+3.59 kg/s，两台给水积分项约-0.16 kg/s，没有积分发散。600 s时液位环仍处于
+低频小幅回摆，到约1000--1200 s才充分衰减；若事故必须从严格稳态开始，应使用
+稳态初始化/重启动，或延长事故前稳态段后再平移事故时间。
+
+### 16.4 Step2尚未解决的问题
+
+使用新二回路控制后，Step2已接受结果推进到约426.8 s；在该时刻：
+
+- SG平均压力仍约5.75 MPa；
+- 两台汽包液位约2.24--2.30 m，没有满溢；
+- 厂家参考有效窗口407.3--419.3 s内，左右泵组最大归一化流量误差约
+  2.82%和2.74%，满足5%判据。
+
+但是约419 s后一次侧出口联箱、堆芯出口等位置开始出现密集IF97拒绝试探和
+连续缩步。当前证据说明剩余慢算已不能归因于固定蒸汽抽取或汽包满溢，下一步应
+单独检查RCP惰转后的回路流量重分配、泵出口缓冲容积净库存、堆芯/出口联箱动态
+压力与焓状态，以及相关非线性系统的未知量组成。不能根据最后出现的某一个IF97
+函数直接修改该组件。
+
+本轮一次性检查MOS、日志和MAT均已删除；正式模型改动只保留在
+`AP1000_SBLOCA_LetfAndRight_PumpCorrect.mo`中，现有正式Step1--Step4脚本继续保留。

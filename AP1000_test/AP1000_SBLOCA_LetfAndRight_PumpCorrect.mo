@@ -142,9 +142,8 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
         h=PHS.data.h_vsat,
         nPorts=1) annotation (Placement(transformation(extent={{69,9},{59,19}})));
       Modelica.Blocks.Sources.RealExpression turbineSteamDemand(
-        y=-PHS.data.m_flow_shellSide_plant_total*
-          PHS.CS.MSIV_opening_cmd.y)
-        "不建模汽轮机时的等效负荷抽汽；负号表示从SG主蒸汽联箱抽出"
+        y=-PHS.CS.steamMassFlow_cmd.y)
+        "不建模汽轮机时的等效总抽汽；由SG传热前馈、压力PI和隔离逻辑共同给定"
         annotation (Placement(transformation(extent={{96,30},{74,46}})));
       Modelica.Fluid.Sources.Boundary_pT feedwater(
         redeclare package Medium = Modelica.Media.Water.StandardWater,
@@ -1649,6 +1648,9 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
       SI.MassFlowRate FWpump_m_flow "Feed water flow rate";
       SI.MassFlowRate FWpump_m_flow_1 "Feedwater flow command for SG 1";
       SI.MassFlowRate FWpump_m_flow_2 "Feedwater flow command for SG 2";
+      SI.MassFlowRate steam_m_flow_cmd_total
+        "两台SG汇合后的等效主蒸汽总抽取指令";
+      Real MSIV_opening "等效主蒸汽隔离阀归一化开度";
       Modelica.Units.NonSI.AngularVelocity_rpm RCP_N_command
         "两台环路等效主泵共用的转速指令";
       Real coldBreak_opening "LOCA Signal";
@@ -1672,6 +1674,18 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
       SI.Pressure p_pressurizer "Pressurizer pressure";
       SI.MassFlowRate m_flow_boilerDrum "Steam flow rate from boiler drum";
       SI.MassFlowRate m_flow_feedWater "Feedwater mass flow rate";
+      SI.MassFlowRate m_flow_steam_1
+        "SG 1流向主蒸汽母管的蒸汽流量，正值表示流出SG";
+      SI.MassFlowRate m_flow_steam_2
+        "SG 2流向主蒸汽母管的蒸汽流量，正值表示流出SG";
+      SI.MassFlowRate m_flow_feedWater_1 "SG 1给水流量";
+      SI.MassFlowRate m_flow_feedWater_2 "SG 2给水流量";
+      SI.Pressure p_SG_1 "SG 1汽包蒸汽压力";
+      SI.Pressure p_SG_2 "SG 2汽包蒸汽压力";
+      SI.Power Q_SG_1
+        "SG 1由一次侧实际焓降得到的瞬时传热功率";
+      SI.Power Q_SG_2
+        "SG 2由一次侧实际焓降得到的瞬时传热功率";
       SI.Length SG_drum_level_1 "SG 1 drum liquid level";
       SI.Length SG_drum_level_2 "SG 2 drum liquid level";
       SI.Length CMT_Level "CMT";
@@ -3615,6 +3629,28 @@ restored by changing the two plant instance types back to that class.</p>
       y=steamGenerator1.drum.level)
       "SG 2 汽包液位"
       annotation (Placement(transformation(extent={{-234,122},{-196,144}})));
+    BaseClasses.RealExpression_NoName SG_pressure_1(
+      y=steamGenerator.drum.medium_vapor.p)
+      "SG 1 汽包蒸汽压力";
+    BaseClasses.RealExpression_NoName SG_pressure_2(
+      y=steamGenerator1.drum.medium_vapor.p)
+      "SG 2 汽包蒸汽压力";
+    BaseClasses.RealExpression_NoName SG_steam_flow_1(
+      y=noEvent(max(0, -steamGenerator.steamPort.m_flow)))
+      "SG 1 流向主蒸汽母管的蒸汽流量";
+    BaseClasses.RealExpression_NoName SG_steam_flow_2(
+      y=noEvent(max(0, -steamGenerator1.steamPort.m_flow)))
+      "SG 2 流向主蒸汽母管的蒸汽流量";
+    BaseClasses.RealExpression_NoName SG_primary_heat_1(
+      y=noEvent(max(0, steamGenerator.port_a.m_flow*(
+        actualStream(steamGenerator.port_a.h_outflow) -
+        actualStream(steamGenerator.port_b.h_outflow)))))
+      "SG 1 一次侧实际焓降所给出的传热功率";
+    BaseClasses.RealExpression_NoName SG_primary_heat_2(
+      y=noEvent(max(0, steamGenerator1.port_a.m_flow*(
+        actualStream(steamGenerator1.port_a.h_outflow) -
+        actualStream(steamGenerator1.port_b.h_outflow)))))
+      "SG 2 一次侧实际焓降所给出的传热功率";
     Fluid.Volumes.SimpleVolume core_inletPlenum(
       redeclare package Medium = Medium_PHTS,
       redeclare model Geometry =
@@ -4725,6 +4761,14 @@ restored by changing the two plant instance types back to that class.</p>
     connect(sensorBus.SG_drum_level_2, SG_drum_level_2.y)
       annotation (Line(points={{-29.9,100.1},{-194.1,100.1},{-194.1,133}},
         color={239,82,82}, pattern=LinePattern.Dash, thickness=0.5));
+    connect(sensorBus.p_SG_1, SG_pressure_1.y);
+    connect(sensorBus.p_SG_2, SG_pressure_2.y);
+    connect(sensorBus.m_flow_steam_1, SG_steam_flow_1.y);
+    connect(sensorBus.m_flow_steam_2, SG_steam_flow_2.y);
+    connect(sensorBus.m_flow_feedWater_1, FW_massFlowRate.m_flow);
+    connect(sensorBus.m_flow_feedWater_2, FW_massFlowRate1.m_flow);
+    connect(sensorBus.Q_SG_1, SG_primary_heat_1.y);
+    connect(sensorBus.Q_SG_2, SG_primary_heat_2.y);
     connect(PZR_sprayWaterSource.ports[1], PZR_sprayControlValve.port_a)
       annotation (Line(points={{-68,75},{-68,67}}, color={0,127,255}));
     connect(actuatorBus.PZR_spray_opening, PZR_sprayControlValve.opening)
@@ -5186,16 +5230,19 @@ restored by changing the two plant instance types back to that class.</p>
     parameter Boolean use_SG_trip_coastdown=false
       "停堆后撤去 SG 壳侧人为强制循环，仅保留等效自然循环尾流";
     parameter Boolean use_FW_isolation=true
-      "启用 S 信号后的给水逐渐隔离";
+      "启用 S 信号后的给水逐渐隔离；隔离前仍由蒸汽前馈+液位PI控制";
     parameter Boolean use_MS_isolation=true
-      "启用停堆后的等效汽轮机截止阀隔离";
+      "启用 S 信号后的等效主蒸汽隔离；普通停堆由压力PI自动卸载";
+    parameter Boolean use_secondary_PI_control=true
+      "不建模汽轮机/凝给水系统时，启用二回路等效边界的协调控制";
 
     // ============================================================
     // 事故时序
     // ============================================================
     parameter SI.Time t_break = 400
       "冷管段破口开启时间";
-    parameter SI.Time FW_close_time = 1;
+    parameter SI.Time FW_close_time(min=Modelica.Constants.small) = 5
+      "S信号后延迟2 s开始关闭，并在随后5 s完成，匹配论文给出的2--7 s窗口";
     parameter Real FW_flow_frac_min=0
       "S 信号后主给水完全隔离时的最小流量比例";
     parameter SI.Time break_open_time = 1
@@ -5279,8 +5326,8 @@ restored by changing the two plant instance types back to that class.</p>
       "停堆后撤去 SG 壳侧人为强制循环的时间；与汽轮机负荷隔离完成时间一致";
     parameter Real SG_natural_circulation_frac(min=0, max=1)=0.40
       "强制循环撤去后保留的等效自然循环流量比例；避免把真实自然循环误设为零";
-    parameter SI.Time turbineStop_close_duration=6.0
-      "等效汽轮机截止阀从停堆触发开始线性关闭，6 s后完成SG至汽轮机负荷的隔离";
+    parameter SI.Time turbineStop_close_duration(min=Modelica.Constants.small)=6.0
+      "隔离信号后等效主蒸汽阀的S形关闭时间";
     parameter Real MSIV_opening_min(min=0, max=1)=0
       "等效汽轮机截止阀关断后的开度；主蒸汽联箱有容积且另接MSSV，可采用物理全关断";
 
@@ -5299,7 +5346,8 @@ restored by changing the two plant instance types back to that class.</p>
     parameter SI.MassFlowRate SGpump_bias =
         data.m_flow_SG_recirc_nominal;
     parameter SI.MassFlowRate FWpump_bias =
-        data.m_flow_FW_perSG_nominal;
+        data.m_flow_FW_perSG_nominal
+      "兼容旧算例的名义给水参数；新控制中仅用于初始化尺度";
     parameter SI.HeatFlowRate PZRheater_bias = 7.2e4
       "低压侧加热过渡带的最大维持加热功率；高于压力定值时降为零";
 
@@ -5310,6 +5358,8 @@ restored by changing the two plant instance types back to that class.</p>
     parameter SI.Temperature Tavg_set =
         0.5*(data.T_core_inlet_nominal + data.T_core_outlet_nominal);
     parameter SI.Pressure p_pzr_set = data.p_nominal;
+    parameter SI.Pressure p_SG_set = data.p_shellSide
+      "等效汽轮机负荷控制维持的SG平均蒸汽压力";
 
     // ============================================================
     // 控制器增益
@@ -5345,11 +5395,26 @@ restored by changing the two plant instance types back to that class.</p>
     parameter SI.MassFlowRate FWpump_min = 0;
     parameter SI.MassFlowRate FWpump_max =
         1.5*data.m_flow_FW_perSG_nominal;
-    parameter Real K_FW_level(unit="kg/(s.m)")=100
-      "汽包液位P控制增益；低液位增加给水";
+    parameter Real K_FW_level(unit="kg/(s.m)")=200
+      "给水液位PI的比例增益；低液位增加给水";
+    parameter SI.Time Ti_FW_level(min=Modelica.Constants.small)=30
+      "给水液位PI积分时间";
     parameter SI.MassFlowRate FW_level_correction_max=
         0.1*data.m_flow_FW_perSG_nominal
-      "正常液位控制对名义给水的最大正负修正量";
+      "兼容旧算例保留，新PI使用总给水上下限和抗饱和代替此修正限幅";
+    parameter SI.Time tau_secondary_heat(min=Modelica.Constants.small)=2
+      "一次侧传热功率前馈的滤波时间，避免直接把数值噪声送到蒸汽边界";
+    parameter SI.SpecificEnthalpy delta_h_secondary_nominal=
+        data.h_vsat - data.h_inlet_shell
+      "每千克给水变为名义饱和蒸汽所需的等效焓升";
+    parameter Real K_steam_pressure(unit="kg/(s.Pa)")=
+        0.20*data.m_flow_shellSide_plant_total/1e5
+      "主蒸汽压力PI比例增益；平均压力高于定值时增加抽汽";
+    parameter SI.Time Ti_steam_pressure(min=Modelica.Constants.small)=20
+      "主蒸汽压力PI积分时间";
+    parameter SI.MassFlowRate steamFlow_min=0;
+    parameter SI.MassFlowRate steamFlow_max=
+        1.2*data.m_flow_shellSide_plant_total;
 
     parameter SI.HeatFlowRate PZRheater_min = 0;
     parameter SI.HeatFlowRate PZRheater_max = data.Q_PZRheater_proportional;
@@ -5372,7 +5437,7 @@ restored by changing the two plant instance types back to that class.</p>
     parameter SI.Time ADS4_open_time=5
       "等效 ADS-4 通道开启斜坡时间";
     parameter Boolean use_secondary_isolation_on_trip=false
-      "停堆后立即触发二回路隔离（给水+主蒸汽），不依赖 S 信号，用于无破口校准工况";
+      "停堆后立即触发给水和主蒸汽隔离，不依赖 S 信号；仅用于明确要求隔离的无破口工况";
     parameter SI.Time ADS2_delay_after_ADS1=48
       "ADS-1 后 ADS-2 动作延迟";
     parameter SI.Time ADS3_delay_after_ADS2=120
@@ -5427,6 +5492,18 @@ restored by changing the two plant instance types back to that class.</p>
     Modelica.Blocks.Routing.RealPassThrough SG_drum_level_2_bus
       "从 sensorBus 读取 SG 2 汽包液位"
       annotation (Placement(transformation(extent={{-72,-74},{-52,-54}})));
+    Modelica.Blocks.Routing.RealPassThrough SG_pressure_1_bus
+      "从 sensorBus 读取 SG 1 蒸汽压力";
+    Modelica.Blocks.Routing.RealPassThrough SG_pressure_2_bus
+      "从 sensorBus 读取 SG 2 蒸汽压力";
+    Modelica.Blocks.Routing.RealPassThrough SG_steam_flow_1_bus
+      "从 sensorBus 读取 SG 1 蒸汽流量";
+    Modelica.Blocks.Routing.RealPassThrough SG_steam_flow_2_bus
+      "从 sensorBus 读取 SG 2 蒸汽流量";
+    Modelica.Blocks.Routing.RealPassThrough SG_primary_heat_1_bus
+      "从 sensorBus 读取 SG 1 一次侧传热功率";
+    Modelica.Blocks.Routing.RealPassThrough SG_primary_heat_2_bus
+      "从 sensorBus 读取 SG 2 一次侧传热功率";
 
     Modelica.Blocks.Routing.RealPassThrough CMT_level_bus
       "从 sensorBus 读取 CMT 液位"
@@ -5459,8 +5536,35 @@ restored by changing the two plant instance types back to that class.</p>
 
     SI.Time time_after_S;
     SI.Time time_after_trip;
+    SI.Time time_after_steam_isolation;
+    SI.Time time_after_FW_isolation;
+    Boolean steamIsolationSignal;
+    Boolean FWIsolationSignal;
     Real turbineStop_progress(min=0, max=1)
-      "汽轮机截止/负荷隔离行程，停堆时为0、6 s时为1";
+      "主蒸汽隔离行程，隔离开始时为0、关闭完成时为1";
+    Real FW_isolation_progress(min=0, max=1)
+      "主给水隔离行程";
+    SI.Power Q_SG_filtered(start=data.Q_total_th, fixed=true)
+      "两台SG从一次侧获得的滤波传热功率";
+    SI.Pressure p_SG_average "两台SG平均蒸汽压力";
+    SI.PressureDifference steamPressureError
+      "SG平均压力减去压力定值；为正时增加抽汽";
+    SI.MassFlowRate steamFlowFeedForward
+      "按SG传热功率和二次侧名义焓升计算的蒸汽流量前馈";
+    SI.MassFlowRate steamPressureIntegral(start=0, fixed=true)
+      "主蒸汽压力PI积分项";
+    SI.MassFlowRate steamFlowRaw "主蒸汽未限幅指令";
+    SI.MassFlowRate steamFlowControlled "主蒸汽隔离阀前的受控流量";
+    SI.Length FWLevelError_1 "SG 1液位误差（定值-测量）";
+    SI.Length FWLevelError_2 "SG 2液位误差（定值-测量）";
+    SI.MassFlowRate FWLevelIntegral_1(start=0, fixed=true)
+      "SG 1给水液位PI积分项";
+    SI.MassFlowRate FWLevelIntegral_2(start=0, fixed=true)
+      "SG 2给水液位PI积分项";
+    SI.MassFlowRate FWFlowRaw_1 "SG 1未限幅给水指令";
+    SI.MassFlowRate FWFlowRaw_2 "SG 2未限幅给水指令";
+    SI.MassFlowRate FWFlowControlled_1 "SG 1隔离前给水指令";
+    SI.MassFlowRate FWFlowControlled_2 "SG 2隔离前给水指令";
     Real largeBreakWeight(min=0, max=1)
       "大破口逻辑权重，用于 DVI/ADS 时序插值";
     Real mediumBreakWeight(min=0, max=1)
@@ -5543,40 +5647,31 @@ restored by changing the two plant instance types back to that class.</p>
       "停堆后以端点斜率为零的 S 形曲线撤去人为强制循环"
       annotation (Placement(transformation(extent={{20,52},{42,68}})));
 
-    Modelica.Blocks.Sources.RealExpression FWpump_cmd_1(y=if
-          (use_FW_isolation and S_signal and
-          time_after_S >= FW_delay_after_S) or
-          (use_secondary_isolation_on_trip and tripSignal and
-          time_after_trip >= FW_delay_after_S) then FWpump_bias*(1 -
-          (1 - FW_flow_frac_min)*min(1, (if S_signal then time_after_S else
-          time_after_trip - FW_delay_after_S)/FW_close_time)) else min(FWpump_max, max(FWpump_min,
-          FWpump_bias + max(-FW_level_correction_max,
-          min(FW_level_correction_max, K_FW_level*(data.level_SG_drum_start -
-          SG_drum_level_1_bus.y))))))
-      "SG 1 名义给水加有限幅汽包液位P修正；S 信号或独立停堆隔离信号后隔离逻辑优先"
+    Modelica.Blocks.Sources.RealExpression FWpump_cmd_1(
+      y=FWFlowControlled_1*(1 - (1 - FW_flow_frac_min)*
+        FW_isolation_progress*FW_isolation_progress*
+        (3 - 2*FW_isolation_progress)))
+      "SG 1：本SG蒸汽流量前馈+汽包液位PI，隔离时以S形曲线关闭"
       annotation (Placement(transformation(extent={{20,40},{42,56}})));
 
-    Modelica.Blocks.Sources.RealExpression FWpump_cmd_2(y=if
-          (use_FW_isolation and S_signal and
-          time_after_S >= FW_delay_after_S) or
-          (use_secondary_isolation_on_trip and tripSignal and
-          time_after_trip >= FW_delay_after_S) then FWpump_bias*(1 -
-          (1 - FW_flow_frac_min)*min(1, (if S_signal then time_after_S else
-          time_after_trip - FW_delay_after_S)/FW_close_time)) else min(FWpump_max, max(FWpump_min,
-          FWpump_bias + max(-FW_level_correction_max,
-          min(FW_level_correction_max, K_FW_level*(data.level_SG_drum_start -
-          SG_drum_level_2_bus.y))))))
-      "SG 2 名义给水加有限幅汽包液位P修正；S 信号或独立停堆隔离信号后隔离逻辑优先"
+    Modelica.Blocks.Sources.RealExpression FWpump_cmd_2(
+      y=FWFlowControlled_2*(1 - (1 - FW_flow_frac_min)*
+        FW_isolation_progress*FW_isolation_progress*
+        (3 - 2*FW_isolation_progress)))
+      "SG 2：本SG蒸汽流量前馈+汽包液位PI，隔离时以S形曲线关闭"
       annotation (Placement(transformation(extent={{20,28},{42,44}})));
 
     Modelica.Blocks.Sources.RealExpression MSIV_opening_cmd(
-      y=if use_MS_isolation and tripSignal
-        then MSIV_opening_min + (1 - MSIV_opening_min)*
-          (1 - turbineStop_progress*turbineStop_progress*
-            (3 - 2*turbineStop_progress))
-        else 1)
-      "等效汽轮机负荷：采用端点斜率为0的S形抽汽衰减，6 s时完成隔离"
+      y=MSIV_opening_min + (1 - MSIV_opening_min)*
+        (1 - turbineStop_progress*turbineStop_progress*
+          (3 - 2*turbineStop_progress)))
+      "等效主蒸汽隔离阀；正常调节与隔离动作分层"
       annotation (Placement(transformation(extent={{20,80},{42,96}})));
+
+    Modelica.Blocks.Sources.RealExpression steamMassFlow_cmd(
+      y=steamFlowControlled*MSIV_opening_cmd.y)
+      "两台SG汇合后的等效抽汽：传热前馈+压力PI，再乘隔离阀开度"
+      annotation (Placement(transformation(extent={{20,88},{42,104}})));
 
     RCP_CoastdownControl RCP_coastdown(
       N_nominal=RCP_N_nominal,
@@ -5705,6 +5800,12 @@ restored by changing the two plant instance types back to that class.</p>
     connect(sensorBus.SG_drum_level_2, SG_drum_level_2_bus.u)
       annotation (Line(points={{-29.9,-99.9},{-86,-99.9},{-86,-64},{-74,-64}},
         color={255,204,51}, pattern=LinePattern.Dash));
+    connect(sensorBus.p_SG_1, SG_pressure_1_bus.u);
+    connect(sensorBus.p_SG_2, SG_pressure_2_bus.u);
+    connect(sensorBus.m_flow_steam_1, SG_steam_flow_1_bus.u);
+    connect(sensorBus.m_flow_steam_2, SG_steam_flow_2_bus.u);
+    connect(sensorBus.Q_SG_1, SG_primary_heat_1_bus.u);
+    connect(sensorBus.Q_SG_2, SG_primary_heat_2_bus.u);
     connect(sensorBus.CMT_Level, CMT_level_bus.u)
       annotation (Line(points={{-29.9,-99.9},{-50,-99.9},{-50,8},{-74,8}},
                                                   color={255,204,51},
@@ -5760,8 +5861,62 @@ restored by changing the two plant instance types back to that class.</p>
 
     time_after_S = if S_signal then time - t_S_actual else 0;
     time_after_trip = if tripSignal then time - t_trip_actual else 0;
-    turbineStop_progress = if tripSignal then noEvent(min(1,
-      max(0, time_after_trip/turbineStop_close_duration))) else 0;
+    steamIsolationSignal = (use_MS_isolation and S_signal) or
+      (use_secondary_isolation_on_trip and tripSignal);
+    FWIsolationSignal = (use_FW_isolation and S_signal) or
+      (use_secondary_isolation_on_trip and tripSignal);
+    time_after_steam_isolation = if use_secondary_isolation_on_trip and
+      tripSignal then time_after_trip else if use_MS_isolation and S_signal then
+      time_after_S else 0;
+    time_after_FW_isolation = if use_secondary_isolation_on_trip and
+      tripSignal then time_after_trip else if use_FW_isolation and S_signal then
+      time_after_S else 0;
+    turbineStop_progress = if steamIsolationSignal then noEvent(min(1,
+      max(0, time_after_steam_isolation/turbineStop_close_duration))) else 0;
+    FW_isolation_progress = if FWIsolationSignal then noEvent(min(1, max(0,
+      (time_after_FW_isolation - FW_delay_after_S)/FW_close_time))) else 0;
+
+    // 等效二回路正常调节：蒸汽侧由SG传热负荷前馈，压力PI只消除边界误差。
+    der(Q_SG_filtered) = (noEvent(max(0, SG_primary_heat_1_bus.y +
+      SG_primary_heat_2_bus.y)) - Q_SG_filtered)/tau_secondary_heat;
+    p_SG_average = 0.5*(SG_pressure_1_bus.y + SG_pressure_2_bus.y);
+    steamPressureError = p_SG_average - p_SG_set;
+    steamFlowFeedForward = if use_secondary_PI_control then
+      noEvent(max(steamFlow_min, min(steamFlow_max,
+        Q_SG_filtered/delta_h_secondary_nominal))) else
+      data.m_flow_shellSide_plant_total;
+    steamFlowRaw = steamFlowFeedForward + (if use_secondary_PI_control then
+      K_steam_pressure*steamPressureError + steamPressureIntegral else 0);
+    steamFlowControlled = noEvent(max(steamFlow_min,
+      min(steamFlow_max, steamFlowRaw)));
+    der(steamPressureIntegral) = if use_secondary_PI_control and
+      not steamIsolationSignal and not ((steamFlowRaw >= steamFlow_max and
+      steamPressureError > 0) or (steamFlowRaw <= steamFlow_min and
+      steamPressureError < 0)) then
+      K_steam_pressure/Ti_steam_pressure*steamPressureError else 0;
+
+    // 三冲量控制的简化形式：本SG蒸汽流量是质量前馈，汽包液位PI负责库存修正。
+    FWLevelError_1 = data.level_SG_drum_start - SG_drum_level_1_bus.y;
+    FWLevelError_2 = data.level_SG_drum_start - SG_drum_level_2_bus.y;
+    FWFlowRaw_1 = (if use_secondary_PI_control then
+      SG_steam_flow_1_bus.y + K_FW_level*FWLevelError_1 +
+      FWLevelIntegral_1 else FWpump_bias + K_FW_level*FWLevelError_1);
+    FWFlowRaw_2 = (if use_secondary_PI_control then
+      SG_steam_flow_2_bus.y + K_FW_level*FWLevelError_2 +
+      FWLevelIntegral_2 else FWpump_bias + K_FW_level*FWLevelError_2);
+    FWFlowControlled_1 = noEvent(max(FWpump_min, min(FWpump_max,
+      FWFlowRaw_1)));
+    FWFlowControlled_2 = noEvent(max(FWpump_min, min(FWpump_max,
+      FWFlowRaw_2)));
+    der(FWLevelIntegral_1) = if use_secondary_PI_control and
+      not FWIsolationSignal and not ((FWFlowRaw_1 >= FWpump_max and
+      FWLevelError_1 > 0) or (FWFlowRaw_1 <= FWpump_min and
+      FWLevelError_1 < 0)) then K_FW_level/Ti_FW_level*FWLevelError_1 else 0;
+    der(FWLevelIntegral_2) = if use_secondary_PI_control and
+      not FWIsolationSignal and not ((FWFlowRaw_2 >= FWpump_max and
+      FWLevelError_2 > 0) or (FWFlowRaw_2 <= FWpump_min and
+      FWLevelError_2 < 0)) then K_FW_level/Ti_FW_level*FWLevelError_2 else 0;
+
     largeBreakWeight = if largeBreakSignal then 1 else largeBreakWeight_byDiameter;
     mediumBreakWeight = if mediumBreakSignal and not largeBreakSignal then 1 else 0;
     CMT_opening_during_ACC_effective =
@@ -5812,6 +5967,7 @@ restored by changing the two plant instance types back to that class.</p>
     connect(MSIV_opening_cmd.y, actuatorBus.MSIV_opening)
       annotation (Line(points={{43.1,88},{90,88},{90,-100},{30,-100}},
         color={0,0,127}, pattern=LinePattern.Dash));
+    connect(steamMassFlow_cmd.y, actuatorBus.steam_m_flow_cmd_total);
     connect(RCP_coastdown.N_command, actuatorBus.RCP_N_command)
       annotation (Line(points={{43.1,36},{90,36},{90,-99.9},{30.1,-99.9}},
         color={0,0,127}, pattern=LinePattern.Dash));
