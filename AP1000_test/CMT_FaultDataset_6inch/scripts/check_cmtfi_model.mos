@@ -1,0 +1,10 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+logFile = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/logs/check_model.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+okRoot = openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+Modelica.Utilities.Streams.print("openRoot=" + String(okRoot) + "\n" + getLastError(), logFile);
+okCheck = checkModel("TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_Final_CMTFI.Examples.AP1000_SBLOCA_Top_CMTFI");
+Modelica.Utilities.Streams.print("check=" + String(okCheck) + "\n" + getLastError(), logFile);
+exit();

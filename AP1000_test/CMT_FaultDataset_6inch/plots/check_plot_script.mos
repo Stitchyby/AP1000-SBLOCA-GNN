@@ -1,0 +1,7 @@
+logFile = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/logs/check_plot_script.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+ok = RunScript("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/plots/plot_F1.mos");
+Modelica.Utilities.Streams.print("success=" + String(ok) + "\n" + getLastError(), logFile);
+exit();

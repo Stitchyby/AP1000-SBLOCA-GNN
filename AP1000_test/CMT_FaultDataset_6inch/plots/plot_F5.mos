@@ -1,0 +1,12 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+groupName = "F5 CMT控制命令延迟与B000对比";
+extraHeading = "理想命令、故障命令与实际开度";
+extraVariables = {"CMT_ideal_command","CMT_faulted_command","AOV_A_actual_opening"};
+resultFiles = {
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/B000.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F5_005.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F5_015.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F5_030.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F5_060.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F5_120.mat"};
+RunScript("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/plots/plot_group_common.mos");

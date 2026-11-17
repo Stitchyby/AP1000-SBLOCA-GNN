@@ -1,0 +1,4 @@
+openModel("package.mo");
+ok = checkModel("TRANSFORM.Marviken_CFT.Examples.CFT24MeasuredFlow");
+Modelica.Utilities.Streams.print("checkModel=" + String(ok), "Marviken_CFT/verify_CFT24.log");
+exit();

@@ -1,0 +1,18 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+logFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/cumulative_ab_endtimes.log";
+if Modelica.Utilities.Files.exist(logFile) then Modelica.Utilities.Files.removeFile(logFile); end if;
+f1="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/PumpCorrect_2inch_CMTSimple_AB_520.mat";
+f2="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/PumpCorrect_2inch_RCPSimple_TimingRelaxed_AB_520.mat";
+f3="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/PumpCorrect_2inch_RCPSimple_SGSimple_TimingRelaxed_AB_520.mat";
+f4="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/PumpCorrect_2inch_AllSimple_TimingRelaxed_AB_520.mat";
+n1=readTrajectorySize(f1); x1=readTrajectory(f1,{"Time"},n1);
+n2=readTrajectorySize(f2); x2=readTrajectory(f2,{"Time"},n2);
+n3=readTrajectorySize(f3); x3=readTrajectory(f3,{"Time"},n3);
+n4=readTrajectorySize(f4); x4=readTrajectory(f4,{"Time"},n4);
+Modelica.Utilities.Streams.print(
+  "cmt_simple_end="+String(x1[1,n1],significantDigits=16)+
+  "\nrcp_timing_end="+String(x2[1,n2],significantDigits=16)+
+  "\nrcp_sg_timing_end="+String(x3[1,n3],significantDigits=16)+
+  "\nall_simple_end="+String(x4[1,n4],significantDigits=16),logFile);
+exit();

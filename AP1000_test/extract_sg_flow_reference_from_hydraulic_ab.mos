@@ -1,0 +1,51 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+
+resultFile =
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/PumpCorrect_2inch_RCP_Hydraulic_AB_493.mat";
+logFile =
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/extract_sg_flow_reference_from_hydraulic_ab.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+
+nRows = readTrajectorySize(resultFile);
+signals = {
+  "Time",
+  "PHS.actuatorBus.SGpump_m_flow",
+  "PHS.steamGenerator.SG_naturalCirculation.m_flow",
+  "PHS.steamGenerator1.SG_naturalCirculation.m_flow",
+  "PHS.steamGenerator.U_tube.shell.m_flows[1]",
+  "PHS.steamGenerator.U_tube.shell.m_flows[10]",
+  "PHS.steamGenerator.U_tube.shell.m_flows[20]",
+  "PHS.steamGenerator1.U_tube.shell.m_flows[1]",
+  "PHS.steamGenerator1.U_tube.shell.m_flows[10]",
+  "PHS.steamGenerator1.U_tube.shell.m_flows[20]"};
+trajectory = readTrajectory(resultFile, signals, nRows);
+targets = {0.0,400.0,450.0,455.0,460.0,465.0,470.0,472.0,474.0,476.0,
+  478.0,480.0,482.0,484.0,486.0,488.0,490.0,492.0};
+
+Modelica.Utilities.Streams.print("rows=" + String(nRows), logFile);
+for k in 1:size(targets, 1) loop
+  iBest = 1;
+  dBest = abs(trajectory[1,1] - targets[k]);
+  for i in 2:nRows loop
+    if abs(trajectory[1,i] - targets[k]) < dBest then
+      iBest = i;
+      dBest = abs(trajectory[1,i] - targets[k]);
+    end if;
+  end for;
+  Modelica.Utilities.Streams.print(
+    "target=" + String(targets[k]) +
+    ",time=" + String(trajectory[1,iBest]) +
+    ",command=" + String(trajectory[2,iBest]) +
+    ",sgR_loop=" + String(trajectory[3,iBest]) +
+    ",sgL_loop=" + String(trajectory[4,iBest]) +
+    ",sgR_1=" + String(trajectory[5,iBest]) +
+    ",sgR_10=" + String(trajectory[6,iBest]) +
+    ",sgR_20=" + String(trajectory[7,iBest]) +
+    ",sgL_1=" + String(trajectory[8,iBest]) +
+    ",sgL_10=" + String(trajectory[9,iBest]) +
+    ",sgL_20=" + String(trajectory[10,iBest]),
+    logFile);
+end for;
+exit();

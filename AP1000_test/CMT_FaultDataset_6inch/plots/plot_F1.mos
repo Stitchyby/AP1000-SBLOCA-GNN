@@ -1,0 +1,11 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+groupName = "F1 V014等效阀组退化与B000对比";
+extraHeading = "V014/V015实际开度";
+extraVariables = {"AOV_A_actual_opening","AOV_B_actual_opening"};
+resultFiles = {
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/B000.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F1_070.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F1_050.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F1_030.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F1_000.mat"};
+RunScript("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/plots/plot_group_common.mos");

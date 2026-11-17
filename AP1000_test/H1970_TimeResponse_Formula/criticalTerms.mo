@@ -1,0 +1,73 @@
+within TRANSFORM.AP1000_test.H1970_TimeResponse_Formula;
+function criticalTerms "Extended Henry-Fauske critical residual at one Pc"
+  input Modelica.Units.SI.SpecificEntropy s0;
+  input Modelica.Units.SI.SpecificVolume v0;
+  input Real G(unit="kg/(m2.s)");
+  input Modelica.Units.SI.Pressure Pc;
+  input Modelica.Units.SI.Length diameter;
+  input Modelica.Units.SI.Length Ldev;
+  output Boolean valid;
+  output Real residual "log(G^2 Acrit)";
+  output Real xCritical;
+  output Modelica.Units.SI.SpecificVolume vlCritical;
+  output Modelica.Units.SI.SpecificVolume vgCritical;
+  output Real phiTime;
+protected
+  Real sf;
+  Real sg;
+  Real muL;
+  Real muG;
+  Real vlM;
+  Real vgM;
+  Real sfM;
+  Real sgM;
+  Real muLM;
+  Real muGM;
+  Real vlP;
+  Real vgP;
+  Real sfP;
+  Real sgP;
+  Real muLP;
+  Real muGP;
+  Real step;
+  Real dsf;
+  Real dsg;
+  Real xE;
+  Real NH;
+  Real xLongBase;
+  Real lengthFactor;
+  Real tauRes;
+  Real Neffective;
+  Real dxEdP;
+  Real Acrit;
+algorithm
+  (vlCritical,vgCritical,sf,sg,muL,muG) := saturationData(Pc);
+  xE := (s0 - sf)/(sg - sf);
+  valid := xE > 0 and xE < 1 and Ldev > 0;
+  residual := 1e6;
+  xCritical := 0;
+  phiTime := 0;
+  if valid then
+    NH := if xE < 0.05 then 20*xE else 1;
+    xLongBase := NH*xE;
+    valid := xLongBase > 0 and xLongBase < 1;
+    if valid then
+      tauRes := (1/v0)*Ldev/G;
+      phiTime := 1/(1 + (Constants.tauStar/max(tauRes, 1e-15))^Constants.responseExponent);
+      lengthFactor := 1 - exp(-Constants.B_Henry*Ldev/diameter);
+      Neffective := phiTime*NH;
+      xCritical := phiTime*lengthFactor*xLongBase;
+      step := max(Pc*1e-5, 10);
+      (vlM,vgM,sfM,sgM,muLM,muGM) := saturationData(Pc - step);
+      (vlP,vgP,sfP,sgP,muLP,muGP) := saturationData(Pc + step);
+      dsf := (sfP - sfM)/(2*step);
+      dsg := (sgP - sgM)/(2*step);
+      dxEdP := -((1 - xE)*dsf + xE*dsg)/(sg - sf);
+      Acrit := xCritical*vgCritical/Pc - (vgCritical - v0)*Neffective*dxEdP;
+      valid := Acrit > 0 and xCritical < 1;
+      if valid then
+        residual := log(G*G*Acrit);
+      end if;
+    end if;
+  end if;
+end criticalTerms;

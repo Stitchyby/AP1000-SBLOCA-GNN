@@ -1,0 +1,3 @@
+caseIds={"F2_000"}; modes={2}; aOpen={0}; bOpen={0}; sBias={0}; xDelay={0}; openTime={1};
+progressFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final/progress_f2_000.log";
+RunScript("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final/scripts/run_batch_common.mos");

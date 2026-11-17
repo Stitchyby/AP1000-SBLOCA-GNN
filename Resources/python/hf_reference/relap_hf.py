@@ -37,9 +37,17 @@ _WATER_CRITICAL_PRESSURE_PA = 22.064e6
 
 @dataclass(frozen=True)
 class RELAPHFConfig:
-    """RELAP5 公开 Henry--Fauske 过冷入口分支的配置。"""
+    """RELAP5 公开 Henry--Fauske 分支的配置。
+
+    ``nonequilibrium_constant`` 用于过冷吹放；
+    ``two_phase_nonequilibrium_constant`` 用于饱和/两相吹放。两者默认都采用
+    RELAP5 的 ``CNE=0.14``，从而保证入口状态跨越饱和线时不会仅因经验参数
+    改变而产生流量台阶。NUREG/IA-0186 针对饱和吹放给出的 ``CNE=0.01``
+    是特定试验/流态的推荐校准值，需要显式指定，不是瞬态中的自动切换值。
+    """
 
     nonequilibrium_constant: float = 0.14
+    two_phase_nonequilibrium_constant: float = 0.14
     discharge_coefficient: float = 1.0
     pressure_floor_pa: float = 700.0
     scan_points: int = 180
@@ -51,6 +59,8 @@ class RELAPHFConfig:
     def __post_init__(self) -> None:
         if self.nonequilibrium_constant <= 0.0:
             raise ValueError("CNE 必须大于 0")
+        if self.two_phase_nonequilibrium_constant <= 0.0:
+            raise ValueError("两相 CNE 必须大于 0")
         if not 0.0 < self.discharge_coefficient <= 2.0:
             raise ValueError("排放系数 Cd 必须位于 (0, 2] 范围内")
         if self.pressure_floor_pa < _WATER_TRIPLE_PRESSURE_PA:
@@ -109,6 +119,7 @@ class RELAPHFTwoPhaseResult:
     critical_pressure: float
     equilibrium_quality_c: float
     nonequilibrium_factor_c: float
+    nonequilibrium_constant_used: float
     polytropic_exponent: float
     vapor_heat_capacity_ratio: float
     vapor_specific_volume_c: float
@@ -544,7 +555,10 @@ class RELAPHenryFauskeTwoPhaseSolver:
         if x_equilibrium <= 0.0:
             return None
         x_equilibrium = min(1.0, x_equilibrium)
-        factor = min(1.0, x_equilibrium / self.config.nonequilibrium_constant)
+        factor = min(
+            1.0,
+            x_equilibrium / self.config.two_phase_nonequilibrium_constant,
+        )
         dsf_dp = self._saturated_liquid_entropy_derivative(pressure_pa)
 
         # 入口已有蒸汽按多变规律膨胀；x0=0 时使用喉部平衡蒸汽比容，确保与
@@ -729,6 +743,9 @@ class RELAPHenryFauskeTwoPhaseSolver:
             critical_pressure=critical.pressure,
             equilibrium_quality_c=critical.equilibrium_quality,
             nonequilibrium_factor_c=critical.nonequilibrium_factor,
+            nonequilibrium_constant_used=(
+                self.config.two_phase_nonequilibrium_constant
+            ),
             polytropic_exponent=eta,
             vapor_heat_capacity_ratio=gamma_vapor,
             vapor_specific_volume_c=critical.vapor_specific_volume,
@@ -753,5 +770,51 @@ def solve_relap_hf_two_phase(
 ) -> RELAPHFTwoPhaseResult:
     """``RELAPHenryFauskeTwoPhaseSolver.solve`` 的便捷函数接口。"""
     return RELAPHenryFauskeTwoPhaseSolver(config).solve(
+        p_up, h_up, p_down, diameter
+    )
+
+
+class RELAPHenryFauskeSolver:
+    """按入口热力状态自动选择过冷式(5)或一般两相式(4)。
+
+    默认在过冷式和一般两相式中统一采用 RELAP5 默认 ``CNE=0.14``。入口相态
+    只决定使用式(5)还是式(4)，不会顺带改变 CNE。若研究者希望复现某组饱和
+    吹放试验的 ``CNE=0.01`` 敏感性结果，应通过配置显式指定，并自行保证跨
+    相态瞬态的连续性。
+    """
+
+    def __init__(self, config: RELAPHFConfig | None = None) -> None:
+        self.config = config or RELAPHFConfig()
+        self.subcooled = RELAPHenryFauskeSubcooledSolver(self.config)
+        self.two_phase = RELAPHenryFauskeTwoPhaseSolver(self.config)
+
+    def solve(
+        self,
+        p_up: float,
+        h_up: float,
+        p_down: float,
+        diameter: float,
+    ) -> RELAPHFSubcooledResult | RELAPHFTwoPhaseResult:
+        if not math.isfinite(p_up) or not math.isfinite(h_up):
+            raise ValueError("上游压力和比焓必须是有限数值")
+        if not self.config.pressure_floor_pa < p_up < _WATER_CRITICAL_PRESSURE_PA:
+            raise ValueError("上游压力必须位于水三相点以上且低于临界压力")
+        saturated_liquid = IAPWS97(P=p_up * 1.0e-6, x=0)
+        h_f = float(saturated_liquid.h) * 1.0e3
+        if h_up < h_f - self.config.saturation_enthalpy_margin:
+            return self.subcooled.solve(p_up, h_up, p_down, diameter)
+        return self.two_phase.solve(p_up, h_up, p_down, diameter)
+
+
+def solve_relap_hf(
+    p_up: float,
+    h_up: float,
+    p_down: float,
+    diameter: float,
+    *,
+    config: RELAPHFConfig | None = None,
+) -> RELAPHFSubcooledResult | RELAPHFTwoPhaseResult:
+    """自动分支 Henry--Fauske 求解器的便捷函数。"""
+    return RELAPHenryFauskeSolver(config).solve(
         p_up, h_up, p_down, diameter
     )

@@ -1,0 +1,7 @@
+caseIds={"F1_050","F1_030","F1_000","F2_070","F2_050","F2_030","F2_000"};
+modes={1,1,1,2,2,2,2};
+aOpen={0.5,0.3,0,0.7,0.5,0.3,0};
+bOpen={1,1,1,0.7,0.5,0.3,0};
+sBias={0,0,0,0,0,0,0}; xDelay={0,0,0,0,0,0,0}; openTime={1,1,1,1,1,1,1};
+progressFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final/progress_f12.log";
+RunScript("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final/scripts/run_batch_common.mos");

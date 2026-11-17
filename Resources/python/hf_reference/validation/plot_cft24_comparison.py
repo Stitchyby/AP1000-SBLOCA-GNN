@@ -1,13 +1,11 @@
-"""绘制Marviken CFT-24实测、HF、RBF和RELAP5结果对比图。
+"""绘制Marviken CFT-24实测、两种HF结果和RELAP5结果对比图。
 
-三条曲线使用完全相同的试验时间、上游压力、入口比焓、破口直径和排放系数：
+四条曲线均使用已有结果文件，不在本脚本中重新求解或训练：
 1. NUREG/IA-0186图4.93数字化得到的CFT-24实测质量流量；
-2. C_ne=0.025、Cd=1.10的Henry-Fauske参考求解器逐点结果；
-3. 自适应HF-RBF对相同压力和比焓的预测结果。
+2. 当前HF组合模型：过冷CNE=0.14、饱和/两相CNE=0.01，并在有符号
+   平衡干度[-0.02, 0]内连续过渡，Cd=1.00；
+3. 旧附图使用的HF参考模型：统一CNE=0.025、Cd=1.10；
 4. NUREG/IA-0186图4.93中RELAP5 nozzle as junction、dp=0.01曲线的近似数字化结果。
-
-RBF直接预测的是不含Cd的理想临界质量通量G_ideal，因此必须通过
-m_flow = Cd*pi*D^2/4*G_ideal换算成质量流量，不能把G_ideal直接作图。
 """
 
 from __future__ import annotations
@@ -32,11 +30,8 @@ if str(PYTHON_ROOT) not in sys.path:
     sys.path.insert(0, str(PYTHON_ROOT))
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
 
-from hf_reference.fast_predictor import AdaptiveCorrectedHFPredictor
-
-
 def 读取试验边界和实测结果(路径: Path) -> dict[float, dict[str, float]]:
-    """读取RBF和参考模型共同使用的CFT-24边界条件。"""
+    """读取CFT-24边界条件和实测流量。"""
     result: dict[float, dict[str, float]] = {}
     with 路径.open("r", encoding="utf-8-sig", newline="") as file:
         for row in csv.DictReader(file):
@@ -49,12 +44,21 @@ def 读取试验边界和实测结果(路径: Path) -> dict[float, dict[str, flo
     return result
 
 
-def 读取HF参考结果(路径: Path) -> dict[float, float]:
+def 读取旧HF参考结果(路径: Path) -> dict[float, float]:
     """读取统一参数Henry-Fauske参考求解器的逐点质量流量。"""
     result: dict[float, float] = {}
     with 路径.open("r", encoding="utf-8-sig", newline="") as file:
         for row in csv.DictReader(file):
             result[float(row["时间_s"])] = float(row["校准模型质量流量_kg_s"])
+    return result
+
+
+def 读取连续过渡HF结果(路径: Path) -> dict[float, float]:
+    """读取当前HF组合模型连续过渡方案的逐点质量流量。"""
+    result: dict[float, float] = {}
+    with 路径.open("r", encoding="utf-8-sig", newline="") as file:
+        for row in csv.DictReader(file):
+            result[float(row["时间_s"])] = float(row["连续过渡CNE计算流量_kg_s"])
     return result
 
 
@@ -73,7 +77,7 @@ def 读取RELAP数字化结果(路径: Path) -> tuple[np.ndarray, np.ndarray]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="绘制CFT-24实测、Henry-Fauske参考模型和RBF模型对比图"
+        description="绘制CFT-24实测、两种HF结果和RELAP5结果对比图"
     )
     parser.add_argument(
         "--experiment-data",
@@ -88,7 +92,7 @@ def main() -> int:
         help="包含实测流量、上游压力和入口比焓的CSV",
     )
     parser.add_argument(
-        "--hf-data",
+        "--hf-reference-data",
         type=Path,
         default=(
             PROJECT_ROOT
@@ -97,19 +101,19 @@ def main() -> int:
             / "CFT24_uniform_calibration"
             / "CFT24校准参数逐点结果.csv"
         ),
-        help="Henry-Fauske参考求解器逐点结果CSV",
+        help="旧附图所用统一参数HF参考模型逐点结果CSV",
     )
     parser.add_argument(
-        "--rbf-model",
+        "--hf-continuous-data",
         type=Path,
         default=(
             PROJECT_ROOT
             / "AP1000_test"
             / "HF_validation"
-            / "HF_fast_predictor_v2"
-            / "adaptive_hf_rbf_model_v2.json"
+            / "CFT24_RELAP_HF_general_validation"
+            / "CFT24_HF一般式逐点结果.csv"
         ),
-        help="自适应HF-RBF模型JSON",
+        help="当前HF组合模型连续过渡方案逐点结果CSV",
     )
     parser.add_argument(
         "--relap-data",
@@ -134,50 +138,28 @@ def main() -> int:
         ),
         help="图片输出目录",
     )
-    parser.add_argument(
-        "--diameter",
-        type=float,
-        default=0.500,
-        help="CFT-24喷放通道直径，单位m",
-    )
-    parser.add_argument(
-        "--cd",
-        type=float,
-        default=1.10,
-        help="HF参考模型和RBF质量流量共同采用的排放系数",
-    )
     parser.add_argument("--show", action="store_true", help="保存后弹出图形窗口")
     args = parser.parse_args()
 
-    if args.diameter <= 0.0:
-        raise ValueError("--diameter必须大于0")
-    if args.cd <= 0.0:
-        raise ValueError("--cd必须大于0")
-
     experiment_result = 读取试验边界和实测结果(args.experiment_data)
-    hf_result = 读取HF参考结果(args.hf_data)
+    hf_reference_result = 读取旧HF参考结果(args.hf_reference_data)
+    hf_continuous_result = 读取连续过渡HF结果(args.hf_continuous_data)
     relap_time, relap_flow = 读取RELAP数字化结果(args.relap_data)
-    common_time = sorted(set(experiment_result) & set(hf_result))
+    common_time = sorted(
+        set(experiment_result) & set(hf_reference_result) & set(hf_continuous_result)
+    )
     if not common_time:
-        raise ValueError("实测边界文件和HF参考结果没有共同时间点")
+        raise ValueError("实测、当前连续过渡HF和旧HF参考结果没有共同时间点")
 
     time_s = np.asarray(common_time, dtype=float)
     measured_flow = np.asarray(
         [experiment_result[t]["实测质量流量"] for t in common_time], dtype=float
     )
-    pressure = np.asarray(
-        [experiment_result[t]["上游压力"] for t in common_time], dtype=float
+    hf_reference_flow = np.asarray(
+        [hf_reference_result[t] for t in common_time], dtype=float
     )
-    enthalpy = np.asarray(
-        [experiment_result[t]["入口比焓"] for t in common_time], dtype=float
-    )
-    hf_flow = np.asarray([hf_result[t] for t in common_time], dtype=float)
-
-    rbf_model = AdaptiveCorrectedHFPredictor.load_json(args.rbf_model)
-    rbf_prediction = rbf_model.predict(pressure, enthalpy)
-    flow_area = np.pi * args.diameter**2 / 4.0
-    rbf_flow = args.cd * flow_area * np.asarray(
-        rbf_prediction.ideal_mass_flux, dtype=float
+    hf_continuous_flow = np.asarray(
+        [hf_continuous_result[t] for t in common_time], dtype=float
     )
 
     # 按顺序尝试Windows常见中文字体；最后一个字体用于英文和数字兜底。
@@ -202,17 +184,17 @@ def main() -> int:
     )
     flow_axis.plot(
         time_s,
-        hf_flow,
-        color="#d50700",
+        hf_continuous_flow,
+        color="#0072b2",
         linewidth=2.3,
-        label="Henry-Fauske参考模型",
+        label="当前HF组合模型（CNE连续过渡）",
     )
     flow_axis.plot(
         time_s,
-        rbf_flow,
-        color="#0072b2",
+        hf_reference_flow,
+        color="#d55e00",
         linewidth=2.2,
-        label="HF-RBF模型",
+        label="旧HF参考模型（CNE=0.025，Cd=1.10）",
     )
     flow_axis.plot(
         relap_time,
@@ -225,7 +207,7 @@ def main() -> int:
 
     flow_axis.set_xlabel("试验时间（s）")
     flow_axis.set_ylabel("质量流量（kg/s）")
-    flow_axis.set_title("Marviken CFT-24：实测、HF、RBF与RELAP5结果对比")
+    flow_axis.set_title("Marviken CFT-24：实测、HF连续组合、旧HF参考与RELAP5对比")
     flow_axis.set_xlim(2.0, 54.0)
     flow_axis.set_xticks([2, 10, 20, 30, 40, 50, 54])
     flow_axis.set_ylim(bottom=0.0)
@@ -235,32 +217,36 @@ def main() -> int:
     figure.subplots_adjust(left=0.10, right=0.98, top=0.91, bottom=0.15)
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    png_path = args.output_dir / "CFT24实测_HF_RBF_RELAP对比.png"
-    pdf_path = args.output_dir / "CFT24实测_HF_RBF_RELAP对比.pdf"
+    png_path = args.output_dir / "CFT24实测_HF连续组合_旧HF参考_RELAP对比.png"
+    pdf_path = args.output_dir / "CFT24实测_HF连续组合_旧HF参考_RELAP对比.pdf"
     figure.savefig(png_path, dpi=220, bbox_inches="tight")
     figure.savefig(pdf_path, bbox_inches="tight")
 
-    rbf_vs_hf = (rbf_flow - hf_flow) / hf_flow
+    def nrmse_by_mean(prediction: np.ndarray, reference: np.ndarray) -> float:
+        return float(
+            np.sqrt(np.mean((prediction - reference) ** 2))
+            / np.mean(reference)
+        )
+
     relap_in_range = (
         (relap_time >= float(time_s[0]))
         & (relap_time <= float(time_s[-1]))
         & (relap_flow > 0.0)
     )
-    rbf_at_relap_time = np.interp(relap_time[relap_in_range], time_s, rbf_flow)
-    rbf_vs_relap = (
-        rbf_at_relap_time - relap_flow[relap_in_range]
-    ) / relap_flow[relap_in_range]
     print(f"PNG图片已保存：{png_path.resolve()}")
     print(f"PDF图片已保存：{pdf_path.resolve()}")
-    print(f"RBF相对HF平均绝对误差：{np.mean(np.abs(rbf_vs_hf)):.3%}")
-    print(f"RBF相对HF最大绝对误差：{np.max(np.abs(rbf_vs_hf)):.3%}")
     print(
-        "RBF相对RELAP5图像数字化曲线平均绝对偏差"
-        f"（仅供趋势参考）：{np.mean(np.abs(rbf_vs_relap)):.3%}"
+        "当前HF连续组合相对实测NRMSE（按实测均值归一）："
+        f"{nrmse_by_mean(hf_continuous_flow, measured_flow):.3%}"
     )
     print(
-        "RBF相对RELAP5图像数字化曲线最大绝对偏差"
-        f"（仅供趋势参考）：{np.max(np.abs(rbf_vs_relap)):.3%}"
+        "旧HF参考模型相对实测NRMSE（按实测均值归一）："
+        f"{nrmse_by_mean(hf_reference_flow, measured_flow):.3%}"
+    )
+    relap_on_grid = np.interp(time_s, relap_time[relap_in_range], relap_flow[relap_in_range])
+    print(
+        "RELAP5数字化曲线相对实测NRMSE（按实测均值归一，仅供趋势参考）："
+        f"{nrmse_by_mean(relap_on_grid, measured_flow):.3%}"
     )
 
     if args.show:

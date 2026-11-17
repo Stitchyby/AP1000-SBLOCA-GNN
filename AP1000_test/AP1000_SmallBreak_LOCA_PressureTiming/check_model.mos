@@ -1,0 +1,7 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+ok = checkModel("TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_PressureTiming.Examples.AP1000_SBLOCA_Top");
+Modelica.Utilities.Streams.print(
+  "check_success=" + String(ok) + "\n" + getLastError(),
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/AP1000_SmallBreak_LOCA_PressureTiming/check_model.log");
+exit();

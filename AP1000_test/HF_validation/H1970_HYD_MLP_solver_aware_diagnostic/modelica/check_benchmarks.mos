@@ -1,0 +1,12 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/HF_validation/H1970_HYD_MLP_solver_aware_diagnostic/modelica");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/HF_validation/H1970_HYD_MLP_solver_aware_diagnostic/modelica/H1SolverAwareBenchmarks.mo");
+logFile = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/HF_validation/H1970_HYD_MLP_solver_aware_diagnostic/modelica/check_benchmarks.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+okReplay = checkModel("H1SolverAwareBenchmarks.PrescribedReplay");
+Modelica.Utilities.Streams.print("PrescribedReplay check=" + String(okReplay) + "\n" + getLastError(), logFile);
+okVolume = checkModel("H1SolverAwareBenchmarks.ClosedVolumeMLP");
+Modelica.Utilities.Streams.print("ClosedVolumeMLP check=" + String(okVolume) + "\n" + getLastError(), logFile);
+exit();

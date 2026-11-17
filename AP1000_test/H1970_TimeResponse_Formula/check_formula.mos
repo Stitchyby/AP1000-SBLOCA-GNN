@@ -1,0 +1,16 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+logFile = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/H1970_TimeResponse_Formula/check_formula.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+okFunction = checkModel("TRANSFORM.AP1000_test.H1970_TimeResponse_Formula.Examples.TestPoints");
+okBreak = checkModel("TRANSFORM.AP1000_test.H1970_TimeResponse_Formula.AdaptiveH1Break");
+simOk = simulateModel("TRANSFORM.AP1000_test.H1970_TimeResponse_Formula.Examples.TestPoints",
+  stopTime=1, numberOfIntervals=1, tolerance=1e-6, method="Dassl",
+  resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/H1970_TimeResponse_Formula/TestPoints");
+Modelica.Utilities.Streams.print(
+  "formula function check=" + String(okFunction) + "\n" +
+  "formula break check=" + String(okBreak) + "\n" +
+  "formula test simulation=" + String(simOk) + "\n" + getLastError(), logFile);
+exit();

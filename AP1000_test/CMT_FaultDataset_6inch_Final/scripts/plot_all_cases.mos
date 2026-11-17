@@ -1,0 +1,39 @@
+// 在Dymola命令窗口运行：
+// RunScript("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final/scripts/plot_all_cases.mos");
+rootDir="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final/results_mat";
+b={rootDir+"/B000.mat",rootDir+"/B001.mat",rootDir+"/B002.mat",rootDir+"/B003.mat",rootDir+"/B004.mat",rootDir+"/B005.mat",rootDir+"/B006.mat"};
+f1={rootDir+"/B000.mat",rootDir+"/F1_070.mat",rootDir+"/F1_050.mat",rootDir+"/F1_030.mat",rootDir+"/F1_000.mat"};
+f2={rootDir+"/B000.mat",rootDir+"/F2_070.mat",rootDir+"/F2_050.mat",rootDir+"/F2_030.mat",rootDir+"/F2_000.mat"};
+f3={rootDir+"/B000.mat",rootDir+"/F3_150.mat",rootDir+"/F3_200.mat",rootDir+"/F3_300.mat",rootDir+"/F3_500.mat"};
+f4={rootDir+"/B000.mat",rootDir+"/F4_P02.mat",rootDir+"/F4_P05.mat",rootDir+"/F4_P10.mat",rootDir+"/F4_N02.mat",rootDir+"/F4_N05.mat",rootDir+"/F4_N10.mat"};
+f5={rootDir+"/B000.mat",rootDir+"/F5_005.mat",rootDir+"/F5_015.mat",rootDir+"/F5_030.mat",rootDir+"/F5_060.mat",rootDir+"/F5_120.mat"};
+f6={rootDir+"/B000.mat",rootDir+"/F6_005.mat",rootDir+"/F6_010.mat",rootDir+"/F6_020.mat",rootDir+"/F6_040.mat"};
+
+for i in 1:size(b,1) loop
+  createPlot(id=49,y={"PHS.CMT_OUT_Equivalent.m_flow"},heading="Healthy B-family：CMT流量",grid=true,legend=true,erase=i==1,filename=b[i]);
+  createPlot(id=50,y={"PHS.pressurizer.drum2Phase.p"},heading="Healthy B-family：稳压器压力",grid=true,legend=true,erase=i==1,filename=b[i]);
+end for;
+for i in 1:size(f1,1) loop
+  createPlot(id=51,y={"PHS.CMT_OUT_Equivalent.m_flow"},heading="F1：V014等效阀组开度退化—CMT流量",grid=true,legend=true,erase=i==1,filename=f1[i]);
+  createPlot(id=52,y={"PHS.CMT_OUT_Equivalent.V014_opening_effective","PHS.CMT_OUT_Equivalent.V015_opening_effective"},heading="F1：V014/V015实际开度",grid=true,legend=true,erase=i==1,filename=f1[i]);
+end for;
+for i in 1:size(f2,1) loop
+  createPlot(id=53,y={"PHS.CMT_OUT_Equivalent.m_flow"},heading="F2：双阀组共因退化—CMT流量",grid=true,legend=true,erase=i==1,filename=f2[i]);
+end for;
+for i in 1:size(f3,1) loop
+  createPlot(id=54,y={"PHS.CMT_OUT_Equivalent.m_flow"},heading="F3：阀后公共路径阻力增大—CMT流量",grid=true,legend=true,erase=i==1,filename=f3[i]);
+  createPlot(id=55,y={"PHS.CMT.liquidVolumeFraction"},heading="F3：CMT剩余液相份额",grid=true,legend=true,erase=i==1,filename=f3[i]);
+end for;
+for i in 1:size(f4,1) loop
+  createPlot(id=56,y={"PHS.CMT.liquidVolumeFraction","PHS.CMT_MassFraction.y"},heading="F4：CMT真实/测量液相份额",grid=true,legend=true,erase=i==1,filename=f4[i]);
+end for;
+for i in 1:size(f5,1) loop
+  createPlot(id=57,y={"PHS.CS.CMT_INJ_opening_cmd.y"},heading="F5：CMT指令延迟",grid=true,legend=true,erase=i==1,filename=f5[i]);
+  createPlot(id=58,y={"PHS.CMT_OUT_Equivalent.m_flow"},heading="F5：指令延迟后的CMT流量",grid=true,legend=true,erase=i==1,filename=f5[i]);
+end for;
+for i in 1:size(f6,1) loop
+  createPlot(id=59,y={"PHS.CMT_OUT_Equivalent.V014_opening_effective"},heading="F6：执行机构慢开—实际开度",grid=true,legend=true,erase=i==1,filename=f6[i]);
+  createPlot(id=60,y={"PHS.CMT_OUT_Equivalent.m_flow"},heading="F6：执行机构慢开—CMT流量",grid=true,legend=true,erase=i==1,filename=f6[i]);
+end for;
+createPlot(id=61,y={"PHS.CS.CMT_INJ_opening_cmd.y","PHS.CS.ADS4_signal","PHS.CS.IRWST_opening_cmd.y"},heading="B000：ADS-4后CMT保持开启及IRWST压力驱动指令",grid=true,legend=true,erase=true,filename=rootDir+"/B000.mat");
+createPlot(id=62,y={"PHS.CMT_OUT_Equivalent.m_flow","PHS.IRWST_Valve.port_a.m_flow"},heading="B000：CMT与IRWST实际注入流量",grid=true,legend=true,erase=true,filename=rootDir+"/B000.mat");

@@ -1,0 +1,8 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+ok = checkModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_Final.Examples.AP1000_SBLOCA_Top");
+Modelica.Utilities.Streams.print(
+  "success=" + String(ok) + "\n" + getLastError(),
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final/check_final_f3.log");
+exit();

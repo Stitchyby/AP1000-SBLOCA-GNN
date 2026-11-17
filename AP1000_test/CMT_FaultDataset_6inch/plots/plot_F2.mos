@@ -1,0 +1,11 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+groupName = "F2双等效阀组共因退化与B000对比";
+extraHeading = "V014/V015实际开度";
+extraVariables = {"AOV_A_actual_opening","AOV_B_actual_opening"};
+resultFiles = {
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/B000.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F2_070.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F2_050.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F2_030.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F2_000.mat"};
+RunScript("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/plots/plot_group_common.mos");

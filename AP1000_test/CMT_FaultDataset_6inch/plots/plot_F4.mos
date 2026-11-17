@@ -1,0 +1,13 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+groupName = "F4 CMT液位传感器偏差与B000对比";
+extraHeading = "真实值与测量值";
+extraVariables = {"CMT_mass_fraction_true","CMT_mass_fraction_measured"};
+resultFiles = {
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/B000.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F4_P02.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F4_P05.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F4_P10.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F4_N02.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F4_N05.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F4_N10.mat"};
+RunScript("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/plots/plot_group_common.mos");

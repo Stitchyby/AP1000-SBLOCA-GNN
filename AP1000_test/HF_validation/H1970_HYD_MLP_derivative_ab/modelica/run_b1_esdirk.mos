@@ -1,0 +1,18 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/HF_validation/H1970_HYD_MLP_derivative_ab/modelica");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/HF_validation/H1970_HYD_MLP_derivative_ab/modelica/H1970_HYD_MLP_B1/package.mo");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/HF_validation/H1970_HYD_MLP_derivative_ab/modelica/H1DerivativeB1Benchmarks.mo");
+
+Advanced.SparseActivate = true;
+Advanced.NumberOfCores = 4;
+
+ok = simulateModel(
+  "H1DerivativeB1Benchmarks.ClosedVolumeMLP",
+  stopTime=4,
+  numberOfIntervals=1000,
+  tolerance=1e-6,
+  method="Esdirk45a",
+  resultFile="B1_ClosedVolume_Esdirk45a_1e6");
+Modelica.Utilities.Streams.print("success=" + String(ok) + "\n" + getLastError(), "B1_ClosedVolume_Esdirk45a_1e6_rerun.log");
+Modelica.Utilities.Files.copy("dslog.txt", "B1_ClosedVolume_Esdirk45a_1e6_dslog.txt", true);
+exit();

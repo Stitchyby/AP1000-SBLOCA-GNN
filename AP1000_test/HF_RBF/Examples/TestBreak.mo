@@ -1,4 +1,4 @@
-within TRANSFORM.AP1000_test.HF_RBF.Examples;
+﻿within TRANSFORM.AP1000_test.HF_RBF.Examples;
 model TestBreak "2英寸流体端口破口组件测试"
   replaceable package Medium = Modelica.Media.Water.StandardWater;
   inner Modelica.Fluid.System system;

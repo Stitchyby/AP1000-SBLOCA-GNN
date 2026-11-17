@@ -1,0 +1,12 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+logFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/check_symmetry_break_ab.log";
+if Modelica.Utilities.Files.exist(logFile) then Modelica.Utilities.Files.removeFile(logFile); end if;
+baseline="TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_Symmetry.Examples.AP1000_SBLOCA_2inch_Top";
+symmetric="TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_Symmetry.Examples.AP1000_SBLOCA_2inch_LoopSymmetry_Break_AB_Top";
+c0=checkModel(baseline); e0=getLastError();
+c1=checkModel(symmetric); e1=getLastError();
+Modelica.Utilities.Streams.print(
+  "baseline="+String(c0)+"\n"+e0+
+  "\nsymmetric="+String(c1)+"\n"+e1,logFile);
+exit();

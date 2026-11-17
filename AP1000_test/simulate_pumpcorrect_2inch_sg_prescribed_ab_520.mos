@@ -1,0 +1,37 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+
+logFile =
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/simulate_pumpcorrect_2inch_sg_prescribed_ab_520.log";
+resultFile =
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/PumpCorrect_2inch_SG_Prescribed_AB_520";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+if Modelica.Utilities.Files.exist(resultFile + ".mat") then
+  Modelica.Utilities.Files.removeFile(resultFile + ".mat");
+end if;
+
+modelName =
+  "TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.AP1000_SBLOCA_2inch_SGPrescribedFlow_AB_Top";
+checkOk = checkModel(modelName);
+simOk = simulateModel(
+  modelName,
+  stopTime=520,
+  numberOfIntervals=5200,
+  tolerance=1e-4,
+  method="Esdirk45a",
+  resultFile=resultFile);
+
+Modelica.Utilities.Streams.print(
+  "model=AP1000_SBLOCA_2inch_SGPrescribedFlow_AB_Top" +
+  "\nrcp=hydraulic" +
+  "\nsg=prescribed-flow" +
+  "\nmethod=Esdirk45a" +
+  "\ncheck=" + String(checkOk) +
+  "\nsuccess=" + String(simOk) +
+  "\nresult_exists=" +
+  String(Modelica.Utilities.Files.exist(resultFile + ".mat")) +
+  "\n" + getLastError(),
+  logFile);
+exit();

@@ -1,0 +1,52 @@
+// 在 Dymola 命令窗口运行：RunScript("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final/plot_f3_results.mos");
+rootDir = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final/results_mat";
+resultFiles = {
+  rootDir + "/F3_B000.mat",
+  rootDir + "/F3_150.mat",
+  rootDir + "/F3_200.mat",
+  rootDir + "/F3_300.mat",
+  rootDir + "/F3_500.mat"};
+
+for i in 1:size(resultFiles,1) loop
+  createPlot(
+    id=31,
+    y={"PHS.CMT_OUT_Equivalent.m_flow"},
+    heading="F3：CMT注入流量（kF3=1/1.5/2/3/5）",
+    grid=true,
+    legend=true,
+    erase=i == 1,
+    filename=resultFiles[i]);
+  createPlot(
+    id=32,
+    y={"PHS.CMT.liquidVolumeFraction"},
+    heading="F3：CMT剩余液相份额",
+    grid=true,
+    legend=true,
+    erase=i == 1,
+    filename=resultFiles[i]);
+  createPlot(
+    id=33,
+    y={"PHS.pressurizer.drum2Phase.p"},
+    heading="F3：稳压器/RCS压力（Pa）",
+    grid=true,
+    legend=true,
+    erase=i == 1,
+    filename=resultFiles[i]);
+  createPlot(
+    id=34,
+    y={"PHS.ACC_Valve.m_flow"},
+    heading="F3：蓄压箱注入流量",
+    grid=true,
+    legend=true,
+    erase=i == 1,
+    filename=resultFiles[i]);
+  createPlot(
+    id=35,
+    y={"PHS.CMT_OUT_Equivalent.V014_opening_effective",
+       "PHS.CMT_OUT_Equivalent.V015_opening_effective"},
+    heading="F3：V014/V015实际开度（验证F3不改变开度）",
+    grid=true,
+    legend=true,
+    erase=i == 1,
+    filename=resultFiles[i]);
+end for;

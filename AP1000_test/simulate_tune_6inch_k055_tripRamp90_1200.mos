@@ -3,6 +3,8 @@ openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
 if Modelica.Utilities.Files.exist("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/sim_tune_6inch_k055_tripRamp90_1200.log") then
   Modelica.Utilities.Files.removeFile("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/sim_tune_6inch_k055_tripRamp90_1200.log");
 end if;
+Advanced.SparseActivate = true;
+Advanced.NumberOfCores = 4;
 ok = simulateModel(
   "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_pre_test.Examples.AP1000_SBLOCA_Top(PHS(
 data(
@@ -16,12 +18,12 @@ data(
   break_twophase_p_low_large=2.0e6,
   k_break_twophase_Av_large=0.80,
 
-   use_break_twophase_late_boost_large=true,
+   use_break_twophase_late_boost_large=false,
   break_twophase_late_boost_start_large=560,
   break_twophase_late_boost_full_large=780,
    k_break_twophase_late_boost_Av_large=0.75,
   break_twophase_late_boost_decay_start_large=760,
-  
+
   
   break_twophase_late_boost_decay_full_large=980,
   break_twophase_late_boost_decay_floor_large=0.08,
@@ -33,6 +35,7 @@ data(
 ))",
   stopTime=2000,
   numberOfIntervals=1200,
+  tolerance=3e-4,
   method="Esdirk45a",
   resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/SBLOCA_tune_6inch_k055_tripRamp90_1200");
 Modelica.Utilities.Streams.print(

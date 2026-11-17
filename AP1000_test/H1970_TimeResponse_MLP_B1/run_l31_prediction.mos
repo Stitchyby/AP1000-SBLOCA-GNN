@@ -1,0 +1,19 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/H1970_TimeResponse_MLP_B1");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+
+logFile = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/H1970_TimeResponse_MLP_B1/L3_1_prediction.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.H1970_TimeResponse_MLP_B1.Examples.TestPoints",
+  stopTime=1,
+  numberOfIntervals=10,
+  tolerance=1e-8,
+  method="Dassl",
+  resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/H1970_TimeResponse_MLP_B1/L3_1_prediction");
+Modelica.Utilities.Streams.print(
+  "L3-1 MLP success=" + String(ok) + "\n" + getLastError(),
+  logFile);
+exit();

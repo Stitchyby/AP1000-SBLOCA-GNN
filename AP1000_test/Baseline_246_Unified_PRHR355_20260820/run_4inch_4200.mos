@@ -1,0 +1,18 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+runDir = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/Baseline_246_Unified_PRHR355_20260820/4inch_4200";
+Modelica.Utilities.Files.createDirectory(runDir);
+cd(runDir);
+Advanced.SparseActivate = true;
+Advanced.NumberOfCores = 4;
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_Final.Examples.AP1000_SBLOCA_Top(PHS(data(D_break=0.1016,UA_PRHR=3.55e5)))",
+  stopTime=4200,
+  numberOfIntervals=2400,
+  tolerance=3e-4,
+  method="Esdirk45a",
+  resultFile=runDir + "/Baseline_4inch_4200");
+Modelica.Utilities.Streams.print(
+  "success=" + String(ok) + "\n" + getLastError(),
+  runDir + "/run.log");
+exit();

@@ -1,0 +1,57 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/HF_validation/H1970_HYD_MLP_solver_aware_diagnostic/modelica");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/HF_validation/H1970_HYD_MLP_solver_aware_diagnostic/modelica/H1SolverAwareBenchmarks.mo");
+
+Advanced.SparseActivate = true;
+Advanced.NumberOfCores = 4;
+
+okReplay = simulateModel(
+  "H1SolverAwareBenchmarks.PrescribedReplay",
+  stopTime=100,
+  numberOfIntervals=1000,
+  tolerance=1e-8,
+  method="Dassl",
+  resultFile="PrescribedReplay_Dassl_1e8");
+Modelica.Utilities.Streams.print("success=" + String(okReplay) + "\n" + getLastError(), "PrescribedReplay_Dassl_1e8.log");
+Modelica.Utilities.Files.copy("dslog.txt", "PrescribedReplay_Dassl_1e8_dslog.txt", true);
+
+okV1 = simulateModel(
+  "H1SolverAwareBenchmarks.ClosedVolumeMLP",
+  stopTime=4,
+  numberOfIntervals=1000,
+  tolerance=1e-4,
+  method="Dassl",
+  resultFile="ClosedVolumeMLP_Dassl_1e4");
+Modelica.Utilities.Streams.print("success=" + String(okV1) + "\n" + getLastError(), "ClosedVolumeMLP_Dassl_1e4.log");
+Modelica.Utilities.Files.copy("dslog.txt", "ClosedVolumeMLP_Dassl_1e4_dslog.txt", true);
+
+okV2 = simulateModel(
+  "H1SolverAwareBenchmarks.ClosedVolumeMLP",
+  stopTime=4,
+  numberOfIntervals=1000,
+  tolerance=1e-6,
+  method="Dassl",
+  resultFile="ClosedVolumeMLP_Dassl_1e6");
+Modelica.Utilities.Streams.print("success=" + String(okV2) + "\n" + getLastError(), "ClosedVolumeMLP_Dassl_1e6.log");
+Modelica.Utilities.Files.copy("dslog.txt", "ClosedVolumeMLP_Dassl_1e6_dslog.txt", true);
+
+okV3 = simulateModel(
+  "H1SolverAwareBenchmarks.ClosedVolumeMLP",
+  stopTime=4,
+  numberOfIntervals=1000,
+  tolerance=1e-8,
+  method="Dassl",
+  resultFile="ClosedVolumeMLP_Dassl_1e8");
+Modelica.Utilities.Streams.print("success=" + String(okV3) + "\n" + getLastError(), "ClosedVolumeMLP_Dassl_1e8.log");
+Modelica.Utilities.Files.copy("dslog.txt", "ClosedVolumeMLP_Dassl_1e8_dslog.txt", true);
+
+okV4 = simulateModel(
+  "H1SolverAwareBenchmarks.ClosedVolumeMLP",
+  stopTime=4,
+  numberOfIntervals=1000,
+  tolerance=1e-6,
+  method="Esdirk45a",
+  resultFile="ClosedVolumeMLP_Esdirk45a_1e6");
+Modelica.Utilities.Streams.print("success=" + String(okV4) + "\n" + getLastError(), "ClosedVolumeMLP_Esdirk45a_1e6.log");
+Modelica.Utilities.Files.copy("dslog.txt", "ClosedVolumeMLP_Esdirk45a_1e6_dslog.txt", true);
+exit();

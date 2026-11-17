@@ -1,0 +1,5 @@
+caseIds={"F4_P02","F4_P05","F4_P10","F4_N02","F4_N05","F4_N10"};
+modes={4,4,4,4,4,4}; aOpen={1,1,1,1,1,1}; bOpen={1,1,1,1,1,1};
+sBias={0.02,0.05,0.10,-0.02,-0.05,-0.10}; xDelay={0,0,0,0,0,0}; openTime={1,1,1,1,1,1};
+progressFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final/progress_f4.log";
+RunScript("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final/scripts/run_batch_common.mos");

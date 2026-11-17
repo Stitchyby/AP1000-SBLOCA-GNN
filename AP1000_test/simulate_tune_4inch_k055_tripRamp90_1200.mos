@@ -3,6 +3,9 @@ openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
 if Modelica.Utilities.Files.exist("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/sim_tune_4inch_k055_tripRamp90_1200.log") then
   Modelica.Utilities.Files.removeFile("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/sim_tune_4inch_k055_tripRamp90_1200.log");
 end if;
+Advanced.SparseActivate = true;
+Advanced.NumberOfCores = 4;
+
 ok = simulateModel(
   "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_pre_test.Examples.AP1000_SBLOCA_Top(PHS(
 CS(
@@ -31,6 +34,7 @@ data(
 ))",
   stopTime=2000,
   numberOfIntervals=1200,
+  tolerance=3e-4,
   method="Esdirk45a",
   resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/SBLOCA_tune_4inch_k055_tripRamp90_1200");
 Modelica.Utilities.Streams.print(

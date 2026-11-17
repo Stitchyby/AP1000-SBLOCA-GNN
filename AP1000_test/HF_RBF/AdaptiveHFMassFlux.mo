@@ -1,6 +1,6 @@
-within TRANSFORM.AP1000_test.HF_RBF;
+﻿within TRANSFORM.AP1000_test.HF_RBF;
 block AdaptiveHFMassFlux "无流体端口的自适应RBF质量通量计算块"
-  import SI = Modelica.Units.SI;
+  import      Modelica.Units.SI;
 
   Modelica.Blocks.Interfaces.RealInput p_up(unit="Pa") "上游绝对压力"
     annotation (Placement(transformation(extent={{-120,40},{-80,80}})));

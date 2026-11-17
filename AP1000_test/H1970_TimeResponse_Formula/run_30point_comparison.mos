@@ -1,0 +1,29 @@
+﻿cd("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/H1970_TimeResponse_Formula");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+
+okMLP = simulateModel(
+  "TRANSFORM.AP1000_test.H1970_TimeResponse_MLP_B1.Examples.TestPoints",
+  stopTime=1,
+  numberOfIntervals=200,
+  tolerance=1e-8,
+  method="Dassl",
+  resultFile="TestPoints_MLP_30_20261102");
+Modelica.Utilities.Streams.print(
+  "MLP success=" + String(okMLP) + "\n" + getLastError(),
+  "TestPoints_MLP_30_20261102.log");
+Modelica.Utilities.Files.copy(
+  "dslog.txt", "TestPoints_MLP_30_20261102_dslog.txt", true);
+
+okFormula = simulateModel(
+  "TRANSFORM.AP1000_test.H1970_TimeResponse_Formula.Examples.TestPoints",
+  stopTime=1,
+  numberOfIntervals=200,
+  tolerance=1e-8,
+  method="Dassl",
+  resultFile="TestPoints_Formula_30_20261102");
+Modelica.Utilities.Streams.print(
+  "Formula success=" + String(okFormula) + "\n" + getLastError(),
+  "TestPoints_Formula_30_20261102.log");
+Modelica.Utilities.Files.copy(
+  "dslog.txt", "TestPoints_Formula_30_20261102_dslog.txt", true);
+//exit();

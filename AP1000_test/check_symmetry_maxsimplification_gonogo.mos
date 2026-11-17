@@ -1,0 +1,16 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+logFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/check_symmetry_maxsimplification_gonogo.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+baseline="TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_Symmetry.Examples.AP1000_SBLOCA_2inch_Top";
+maximum="TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_Symmetry.Examples.AP1000_SBLOCA_2inch_MaxSimplification_GoNoGo_Top";
+okBaseline=checkModel(baseline);
+errBaseline=getLastError();
+okMaximum=checkModel(maximum);
+errMaximum=getLastError();
+Modelica.Utilities.Streams.print(
+  "baseline="+String(okBaseline)+"\n"+errBaseline+
+  "\nmaximum="+String(okMaximum)+"\n"+errMaximum,logFile);
+exit();

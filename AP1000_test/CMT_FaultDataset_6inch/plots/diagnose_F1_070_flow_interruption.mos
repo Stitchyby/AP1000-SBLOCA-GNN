@@ -1,0 +1,48 @@
+// 旧版F1_070结果专项诊断：解释1346~1361 s CMT断流和已移除的ADS-4后关阀逻辑。
+// 运行后重点放大 1280~1400 s，以及 2160~2240 s。
+resultFile = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F1_070.mat";
+
+createPlot(
+  id=21,
+  y={"CMT_flow","ACC_mass_flow"},
+  heading="F1_070：CMT与ACC注入流量（放大1280~1400 s）",
+  grid=true,
+  legend=true,
+  erase=true,
+  filename=resultFile);
+
+createPlot(
+  id=22,
+  y={"CMT_outlet_pressure","CMT_injection_node_pressure"},
+  heading="F1_070：CMT出口与DVI注入节点压力（两线交叉即CMT断流）",
+  grid=true,
+  legend=true,
+  erase=true,
+  filename=resultFile);
+
+createPlot(
+  id=23,
+  y={"CMT_pressure_difference"},
+  heading="F1_070：CMT正向压差 p出口-p注入节点（小于等于0时止回）",
+  grid=true,
+  legend=true,
+  erase=true,
+  filename=resultFile);
+
+createPlot(
+  id=24,
+  y={"AOV_A_actual_opening","AOV_B_actual_opening"},
+  heading="F1_070：V014/V015实际开度（1346~1361 s并未关阀）",
+  grid=true,
+  legend=true,
+  erase=true,
+  filename=resultFile);
+
+createPlot(
+  id=25,
+  y={"ADS4_signal","AOV_A_actual_opening","AOV_B_actual_opening"},
+  heading="旧版F1_070：ADS-4信号与已移除的30 s等效关阀斜坡",
+  grid=true,
+  legend=true,
+  erase=true,
+  filename=resultFile);

@@ -1,0 +1,5 @@
+caseIds={"F6_005","F6_010","F6_020","F6_040"};
+modes={6,6,6,6}; aOpen={1,1,1,1}; bOpen={1,1,1,1}; sBias={0,0,0,0}; xDelay={0,0,0,0};
+openTime={5,10,20,40};
+progressFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final/progress_f6.log";
+RunScript("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final/scripts/run_batch_common.mos");

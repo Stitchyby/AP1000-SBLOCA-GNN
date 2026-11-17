@@ -7,12 +7,12 @@ model AdaptiveHFBreak "可连接AP1000流体系统的自适应RBF小破口组件
 
   TRANSFORM.Fluid.Interfaces.FluidPort_State port_b(redeclare package Medium=Medium)
     "连接到冷管段或其他破口上游节点"
-    annotation (Placement(transformation(extent={{80,-16},{96,0}}),
-        iconTransformation(extent={{80,-16},{96,0}})));
+    annotation (Placement(transformation(extent={{130,-6},{146,10}}),
+        iconTransformation(extent={{130,-6},{146,10}})));
 
   Modelica.Blocks.Interfaces.RealInput opening "破口开度，0为关闭，1为全开"
-    annotation (Placement(transformation(extent={{-98,-20},{-74,4}}),
-        iconTransformation(extent={{-98,-20},{-74,4}})));
+    annotation (Placement(transformation(extent={{-154,-12},{-130,12}}),
+        iconTransformation(extent={{-154,-12},{-130,12}})));
 
   parameter SI.Length diameter=0.0508 "破口等效直径，默认2英寸";
   parameter Real Cd(min=0)=1.10 "统一标定后的流量系数";
@@ -77,16 +77,77 @@ equation
 
   annotation (
     defaultComponentName="hfBreak",
-    Icon(coordinateSystem(extent={{-100,-100},{100,100}}), graphics={
-      Rectangle(extent={{-74,57},{81,-73}}, lineColor={95,95,95},
-        fillColor={245,245,245}, fillPattern=FillPattern.Solid),
-      Polygon(points={{-45,17},{25,17},{25,42},{75,-8},{25,-58},{25,-33},{-45,
-              -33},{-45,17}},
-        lineColor={180,0,0}, fillColor={255,180,180}, fillPattern=FillPattern.Solid),
-      Text(extent={{-74,87},{106,62}},textString="HF-RBF破口", textColor={0,85,170})}),
+    Icon(coordinateSystem(extent={{-160,-100},{160,100}}), graphics={
+      Text(extent={{-60,85},{56,68}},                            textColor={0,85,170},
+
+          textString="临界流破口组件"),
+      Rectangle(
+        extent={{-130,60},{130,-70}},
+        lineColor={95,95,95},
+        fillColor={245,245,245},
+        fillPattern=FillPattern.Solid,
+        borderPattern=BorderPattern.Raised),
+      Rectangle(
+        extent={{-110,22},{22,-18}},
+        lineColor={0,85,170},
+        fillColor={0,127,255},
+        fillPattern=FillPattern.HorizontalCylinder),
+      Rectangle(
+        extent={{70,22},{118,-18}},
+        lineColor={0,85,170},
+        fillColor={0,127,255},
+        fillPattern=FillPattern.HorizontalCylinder),
+      Ellipse(
+        extent={{-118,23},{-102,-19}},
+        lineColor={0,85,170},
+        fillColor={170,213,255},
+        fillPattern=FillPattern.Solid),
+      Ellipse(
+        extent={{110,23},{126,-19}},
+        lineColor={0,85,170},
+        fillColor={170,213,255},
+        fillPattern=FillPattern.Solid),
+      Polygon(
+        points={{22,22},{38,48},{48,15},{70,22},{58,0},{70,-18},{42,-8},{22,-18},
+              {32,4},{22,22}},
+        lineColor={180,0,0},
+        fillColor={255,85,85},
+        fillPattern=FillPattern.Solid),
+      Line(
+        points={{46,-8},{32,-46}},
+        color={0,127,255},
+        thickness=0.5),
+      Line(
+        points={{50,-4},{60,-48}},
+        color={0,127,255},
+        thickness=0.5),
+      Line(
+        points={{54,2},{84,-38}},
+        color={0,127,255},
+        thickness=0.5),
+      Ellipse(
+        extent={{26,-54},{36,-44}},
+        lineColor={0,127,255},
+        fillColor={170,213,255},
+        fillPattern=FillPattern.Solid),
+      Ellipse(
+        extent={{56,-56},{68,-44}},
+        lineColor={0,127,255},
+        fillColor={170,213,255},
+        fillPattern=FillPattern.Solid),
+      Ellipse(
+        extent={{82,-44},{94,-32}},
+        lineColor={0,127,255},
+        fillColor={170,213,255},
+        fillPattern=FillPattern.Solid),
+      Text(
+        extent={{122,-10},{175,-26}},
+        textColor={0,85,170},
+        textString="RCS")}),
     Documentation(info="<html>
 <p>该组件直接连接一回路节点，读取端口压力和inStream比焓，由双层RBF预测质量通量。</p>
 <p>质量流量为m_flow=opening*Cd*pi*diameter^2/4*G_ideal。</p>
 <p>模型不含流道长度；它对应已经通过Henry-Fauske数据库校准的零维破口边界。</p>
-</html>"));
+</html>"),
+    Diagram(coordinateSystem(extent={{-160,-100},{160,100}})));
 end AdaptiveHFBreak;

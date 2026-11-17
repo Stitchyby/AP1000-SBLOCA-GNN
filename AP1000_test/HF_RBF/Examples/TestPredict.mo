@@ -1,6 +1,6 @@
-within TRANSFORM.AP1000_test.HF_RBF.Examples;
+﻿within TRANSFORM.AP1000_test.HF_RBF.Examples;
 model TestPredict "与Python固定状态点进行逐量核对"
-  import SI = Modelica.Units.SI;
+  import      Modelica.Units.SI;
 
   parameter SI.Pressure p_up=15.5e6;
   parameter SI.SpecificEnthalpy h_up=1.20e6;

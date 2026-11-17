@@ -1,0 +1,12 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+groupName = "F3公共注入线阻力增加与B000对比";
+extraHeading = "CMT压差";
+extraVariables = {"CMT_pressure_difference"};
+resultFiles = {
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/B000.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F3_150.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F3_200.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F3_300.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F3_500.mat",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/results_mat/F3_1000.mat"};
+RunScript("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch/plots/plot_group_common.mos");

@@ -1,0 +1,24 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+logFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/check_pumpcorrect_rcp_combo_ab.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+m1="TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.AP1000_SBLOCA_2inch_Top";
+m2="TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.AP1000_SBLOCA_2inch_RCPSimple_TimingRelaxed_AB_Top";
+m3="TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.AP1000_SBLOCA_2inch_RCPSimple_SGSimple_TimingRelaxed_AB_Top";
+m4="TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.AP1000_SBLOCA_2inch_AllSimple_TimingRelaxed_AB_Top";
+c1=checkModel(m1);
+e1=getLastError();
+c2=checkModel(m2);
+e2=getLastError();
+c3=checkModel(m3);
+e3=getLastError();
+c4=checkModel(m4);
+e4=getLastError();
+Modelica.Utilities.Streams.print(
+  "baseline="+String(c1)+"\n"+e1+
+  "\nrcp_timing="+String(c2)+"\n"+e2+
+  "\nrcp_sg_timing="+String(c3)+"\n"+e3+
+  "\nall_simple="+String(c4)+"\n"+e4,logFile);
+exit();

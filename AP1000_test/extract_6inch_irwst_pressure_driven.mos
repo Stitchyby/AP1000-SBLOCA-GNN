@@ -1,0 +1,22 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+resultFile = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/verify_6inch_irwst_pressure_ads4_permissive_run/B000_6inch_IRWST_pressure_driven.mat";
+names = {
+  "Time",
+  "PHS.CS.IRWST_opening_cmd.y",
+  "PHS.IRWST_Valve.opening_actual",
+  "PHS.IRWST_Valve.port_a.p",
+  "PHS.IRWST_Valve.port_b.p",
+  "PHS.IRWST_Valve.port_a.m_flow",
+  "PHS.CS.t_ADS4_actual"};
+data = readTrajectory(resultFile, names, 6001);
+Modelica.Utilities.Streams.print(
+  "time,IRWST_command,IRWST_actual_opening,p_IRWST_Pa,p_DVI_Pa,m_flow_kg_s,t_ADS4_s",
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/verify_6inch_irwst_pressure_ads4_permissive_run/IRWST_pressure_driven.csv");
+for i in 1:size(data, 1) loop
+  Modelica.Utilities.Streams.print(
+    String(data[i,1]) + "," + String(data[i,2]) + "," + String(data[i,3]) + "," +
+    String(data[i,4]) + "," + String(data[i,5]) + "," + String(data[i,6]) + "," +
+    String(data[i,7]),
+    "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/verify_6inch_irwst_pressure_ads4_permissive_run/IRWST_pressure_driven.csv");
+end for;
+exit();

@@ -1,0 +1,32 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+rootDir = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final";
+resultDir = rootDir + "/results_mat";
+runRoot = rootDir + "/runs";
+Modelica.Utilities.Files.createDirectory(resultDir);
+Modelica.Utilities.Files.createDirectory(runRoot);
+baseModel = "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_Final.Examples.AP1000_SBLOCA_Top";
+Advanced.SparseActivate = true;
+Advanced.NumberOfCores = 2;
+for i in 1:size(caseIds,1) loop
+  caseDir = runRoot + "/" + caseIds[i];
+  Modelica.Utilities.Files.createDirectory(caseDir);
+  cd(caseDir);
+  Modelica.Utilities.Streams.print("START " + caseIds[i], progressFile);
+  problem = baseModel + "(CMT_fault_mode=" + String(modes[i]) +
+    ",AOV_A_fault_opening=" + String(aOpen[i]) +
+    ",AOV_B_fault_opening=" + String(bOpen[i]) +
+    ",CMT_level_sensor_bias=" + String(sBias[i]) +
+    ",extra_CMT_delay=" + String(xDelay[i]) +
+    ",CMT_fault_open_time=" + String(openTime[i]) +
+    ",downstreamResistanceMultiplier=1)";
+  ok = simulateModel(problem, stopTime=2400, numberOfIntervals=4800,
+    tolerance=3e-4, method="Esdirk45a",
+    resultFile=resultDir + "/" + caseIds[i]);
+  Modelica.Utilities.Streams.print(
+    "success=" + String(ok) + "\nproblem=" + problem + "\n" + getLastError(),
+    caseDir + "/run.log");
+  Modelica.Utilities.Streams.print(
+    "DONE " + caseIds[i] + " success=" + String(ok), progressFile);
+end for;
+exit();

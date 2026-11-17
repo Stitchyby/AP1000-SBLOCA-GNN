@@ -1,0 +1,22 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+rootDir = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final";
+resultDir = rootDir + "/results_mat";
+runDir = rootDir + "/runs/F3_B000";
+Modelica.Utilities.Files.createDirectory(resultDir);
+Modelica.Utilities.Files.createDirectory(runDir);
+cd(runDir);
+Advanced.SparseActivate = true;
+Advanced.NumberOfCores = 4;
+problem = "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_Final.Examples.AP1000_SBLOCA_Top(downstreamResistanceMultiplier=1)";
+ok = simulateModel(
+  problem,
+  stopTime=2400,
+  numberOfIntervals=4800,
+  tolerance=3e-4,
+  method="Esdirk45a",
+  resultFile=resultDir + "/F3_B000");
+Modelica.Utilities.Streams.print(
+  "success=" + String(ok) + "\nproblem=" + problem + "\n" + getLastError(),
+  runDir + "/run.log");
+exit();

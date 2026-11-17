@@ -1,0 +1,18 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+
+logFile = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/H1970_TimeResponse_MLP_B1/check_b1_integration.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+
+okPredict = checkModel("TRANSFORM.AP1000_test.H1970_TimeResponse_MLP_B1.Examples.TestPoints");
+okBreak = checkModel("TRANSFORM.AP1000_test.H1970_TimeResponse_MLP_B1.Examples.TestBreak");
+okTop = checkModel("TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_Final.Examples.AP1000_SBLOCA_Top(PHS(data(D_break=0.0508,L_break=0.1,K_break=0.5,epsilon_break=2.5e-5,Cd_break=1.0,UA_PRHR=3.55e5)))");
+
+Modelica.Utilities.Streams.print(
+  "B1 predict check=" + String(okPredict) + "\n" +
+  "B1 break check=" + String(okBreak) + "\n" +
+  "AP1000 top check=" + String(okTop) + "\n" + getLastError(),
+  logFile);
+exit();

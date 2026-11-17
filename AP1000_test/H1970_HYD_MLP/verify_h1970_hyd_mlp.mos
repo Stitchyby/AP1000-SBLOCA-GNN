@@ -1,0 +1,38 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+
+logFile = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/H1970_HYD_MLP/verify_h1970_hyd_mlp.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+
+checkPredict = checkModel("TRANSFORM.AP1000_test.H1970_HYD_MLP.Examples.TestPredict");
+Modelica.Utilities.Streams.print("TestPredict check=" + String(checkPredict) + "\n" + getLastError(), logFile);
+simPredict = simulateModel(
+  "TRANSFORM.AP1000_test.H1970_HYD_MLP.Examples.TestPredict",
+  stopTime=1,
+  tolerance=1e-8,
+  resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/H1970_HYD_MLP/TestPredict");
+Modelica.Utilities.Streams.print("TestPredict simulation=" + String(simPredict) + "\n" + getLastError(), logFile);
+
+checkBreak = checkModel("TRANSFORM.AP1000_test.H1970_HYD_MLP.Examples.TestBreak");
+Modelica.Utilities.Streams.print("TestBreak check=" + String(checkBreak) + "\n" + getLastError(), logFile);
+simBreak = simulateModel(
+  "TRANSFORM.AP1000_test.H1970_HYD_MLP.Examples.TestBreak",
+  stopTime=1,
+  tolerance=1e-8,
+  resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/H1970_HYD_MLP/TestBreak");
+Modelica.Utilities.Streams.print("TestBreak simulation=" + String(simBreak) + "\n" + getLastError(), logFile);
+
+checkSweep = checkModel("TRANSFORM.AP1000_test.H1970_HYD_MLP.Examples.TestSweep");
+Modelica.Utilities.Streams.print("TestSweep check=" + String(checkSweep) + "\n" + getLastError(), logFile);
+simSweep = simulateModel(
+  "TRANSFORM.AP1000_test.H1970_HYD_MLP.Examples.TestSweep",
+  stopTime=10,
+  numberOfIntervals=1000,
+  tolerance=1e-8,
+  method="Dassl",
+  resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/H1970_HYD_MLP/TestSweep");
+Modelica.Utilities.Streams.print("TestSweep simulation=" + String(simSweep) + "\n" + getLastError(), logFile);
+
+exit();

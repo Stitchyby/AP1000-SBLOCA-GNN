@@ -1,0 +1,44 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+
+rootDir = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final";
+resultDir = rootDir + "/results_mat";
+runRoot = rootDir + "/runs";
+progressFile = rootDir + "/progress_b_family.log";
+Modelica.Utilities.Files.createDirectory(resultDir);
+Modelica.Utilities.Files.createDirectory(runRoot);
+
+baseModel = "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_Final.Examples.AP1000_SBLOCA_Top";
+caseIds = {"B001","B002","B003","B004","B005","B006"};
+caseModifiers = {
+  "PHS(data(Q_total_th=3380850000,p_nominal=15513203.909628,T_CMT_start=322.15),CS(data(Q_total_th=3380850000,p_nominal=15513203.909628)))",
+  "PHS(data(Q_total_th=3449150000,p_nominal=15513203.909628,T_CMT_start=322.15),CS(data(Q_total_th=3449150000,p_nominal=15513203.909628)))",
+  "PHS(data(Q_total_th=3415e6,p_nominal=15482177.5018087,T_CMT_start=322.15),CS(data(Q_total_th=3415e6,p_nominal=15482177.5018087)))",
+  "PHS(data(Q_total_th=3415e6,p_nominal=15544230.3174473,T_CMT_start=322.15),CS(data(Q_total_th=3415e6,p_nominal=15544230.3174473)))",
+  "PHS(data(Q_total_th=3415e6,p_nominal=15513203.909628,T_CMT_start=321.15),CS(data(Q_total_th=3415e6,p_nominal=15513203.909628)))",
+  "PHS(data(Q_total_th=3415e6,p_nominal=15513203.909628,T_CMT_start=323.15),CS(data(Q_total_th=3415e6,p_nominal=15513203.909628)))"};
+
+Advanced.SparseActivate = true;
+Advanced.NumberOfCores = 4;
+
+for i in 1:size(caseIds,1) loop
+  caseDir = runRoot + "/" + caseIds[i];
+  Modelica.Utilities.Files.createDirectory(caseDir);
+  cd(caseDir);
+  problem = baseModel + "(CMT_fault_mode=0,AOV_A_fault_opening=1,AOV_B_fault_opening=1,CMT_level_sensor_bias=0,extra_CMT_delay=0,CMT_fault_open_time=1,downstreamResistanceMultiplier=1," + caseModifiers[i] + ")";
+  Modelica.Utilities.Streams.print("START " + caseIds[i], progressFile);
+  ok = simulateModel(
+    problem,
+    stopTime=2400,
+    numberOfIntervals=4800,
+    tolerance=3e-4,
+    method="Esdirk45a",
+    resultFile=resultDir + "/" + caseIds[i]);
+  Modelica.Utilities.Streams.print(
+    "success=" + String(ok) + "\nproblem=" + problem + "\n" + getLastError(),
+    caseDir + "/run.log");
+  Modelica.Utilities.Streams.print(
+    "DONE " + caseIds[i] + " success=" + String(ok), progressFile);
+end for;
+
+exit();

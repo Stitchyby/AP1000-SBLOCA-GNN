@@ -1,0 +1,51 @@
+// Common plotting body. Run one of plot_F1.mos ... plot_F6.mos instead.
+for i in 1:size(resultFiles, 1) loop
+  createPlot(
+    id=1,
+    y={"CMT_flow"},
+    heading=groupName + "：CMT注入流量",
+    grid=true,
+    legend=true,
+    erase=i == 1,
+    filename=resultFiles[i]);
+  createPlot(
+    id=2,
+    y={"CMT_mass_fraction_true"},
+    heading=groupName + "：CMT真实剩余质量分数",
+    grid=true,
+    legend=true,
+    erase=i == 1,
+    filename=resultFiles[i]);
+  createPlot(
+    id=3,
+    y={"PZR_pressure"},
+    heading=groupName + "：稳压器/RCS压力（Pa）",
+    grid=true,
+    legend=true,
+    erase=i == 1,
+    filename=resultFiles[i]);
+  createPlot(
+    id=4,
+    y={"ADS123_mass_flow","ADS4_mass_flow"},
+    heading=groupName + "：ADS-1/2/3与ADS-4流量",
+    grid=true,
+    legend=true,
+    erase=i == 1,
+    filename=resultFiles[i]);
+  createPlot(
+    id=5,
+    y={"ACC_mass_flow","IRWST_mass_flow"},
+    heading=groupName + "：ACC与IRWST注入流量",
+    grid=true,
+    legend=true,
+    erase=i == 1,
+    filename=resultFiles[i]);
+  createPlot(
+    id=6,
+    y=extraVariables,
+    heading=groupName + "：" + extraHeading,
+    grid=true,
+    legend=true,
+    erase=i == 1,
+    filename=resultFiles[i]);
+end for;

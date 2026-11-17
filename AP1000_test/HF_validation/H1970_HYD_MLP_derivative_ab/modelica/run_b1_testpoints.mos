@@ -1,0 +1,11 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/HF_validation/H1970_HYD_MLP_derivative_ab/modelica");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/HF_validation/H1970_HYD_MLP_derivative_ab/modelica/H1970_HYD_MLP_B1/package.mo");
+ok = simulateModel(
+  "H1970_HYD_MLP_B1.Examples.TestPoints",
+  stopTime=1,
+  numberOfIntervals=10,
+  tolerance=1e-10,
+  method="Dassl",
+  resultFile="B1_TestPoints_verified");
+Modelica.Utilities.Streams.print("success=" + String(ok) + "\n" + getLastError(), "B1_TestPoints_verified.log");
+exit();

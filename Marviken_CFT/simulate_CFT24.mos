@@ -1,0 +1,4 @@
+openModel("package.mo");
+ok = simulateModel("TRANSFORM.Marviken_CFT.Examples.CFT24MeasuredFlow", startTime=0, stopTime=54, numberOfIntervals=1080, tolerance=1e-6, method="Dassl", resultFile="Marviken_CFT/CFT24MeasuredFlow");
+Modelica.Utilities.Streams.print("simulateModel=" + String(ok), "Marviken_CFT/simulate_CFT24.log");
+exit();

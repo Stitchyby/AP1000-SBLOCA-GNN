@@ -1,0 +1,17 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+cd("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/ACC_component_sensitivity_700_run");
+Advanced.SparseActivate = true;
+Advanced.NumberOfCores = 4;
+
+ok = simulateModel(
+  "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_Final.Examples.AP1000_SBLOCA_Top(PHS(data(D_break=0.1524,UA_PRHR=3.75e5)))",
+  stopTime=700,
+  numberOfIntervals=700,
+  tolerance=3e-4,
+  method="Esdirk45a",
+  resultFile="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/ACC_component_sensitivity_700_run/ACCdiag_PRHR128pct_700");
+Modelica.Utilities.Streams.print(
+  "PRHR128 success=" + String(ok) + "\n" + getLastError(),
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/ACC_component_sensitivity_700_run/ACCdiag_PRHR128.log");
+exit();

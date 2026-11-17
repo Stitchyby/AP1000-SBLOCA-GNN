@@ -1,0 +1,14 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+
+logFile = "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/H1970_HYD_MLP/check_ap1000_integration.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+
+modelName = "TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_H1970_HYD_MLP.Examples.AP1000_SBLOCA_Top(PHS(data(D_break=0.1524,L_break=0.2,K_break=1.0,epsilon_break=2.5e-5,Cd_break=1.0,UA_PRHR=3.55e5)))";
+ok = checkModel(modelName);
+Modelica.Utilities.Streams.print(
+  "AP1000 H1 integration check=" + String(ok) + "\n" + getLastError(),
+  logFile);
+exit();

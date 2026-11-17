@@ -1,0 +1,43 @@
+// Dymola命令窗口运行：
+// RunScript("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final/plot_current_results.mos");
+rootDir="D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/CMT_FaultDataset_6inch_Final/results_mat";
+
+f1={rootDir+"/B000.mat",rootDir+"/F1_070.mat",rootDir+"/F1_050.mat",
+    rootDir+"/F1_030.mat",rootDir+"/F1_000.mat"};
+f2={rootDir+"/B000.mat",rootDir+"/F2_070.mat",rootDir+"/F2_050.mat",
+    rootDir+"/F2_030.mat",rootDir+"/F2_000.mat"};
+f4={rootDir+"/B000.mat",rootDir+"/F4_P02.mat",rootDir+"/F4_P05.mat",
+    rootDir+"/F4_P10.mat",rootDir+"/F4_N02.mat",rootDir+"/F4_N05.mat",
+    rootDir+"/F4_N10.mat"};
+f5={rootDir+"/B000.mat",rootDir+"/F5_005.mat",rootDir+"/F5_015.mat",
+    rootDir+"/F5_030.mat",rootDir+"/F5_060.mat",rootDir+"/F5_120.mat"};
+f6={rootDir+"/B000.mat",rootDir+"/F6_005.mat",rootDir+"/F6_010.mat",
+    rootDir+"/F6_020.mat",rootDir+"/F6_040.mat"};
+
+for i in 1:size(f1,1) loop
+  createPlot(id=41,y={"CMT_flow"},heading="当前Final F1：CMT注入流量",
+    grid=true,legend=true,erase=i==1,filename=f1[i]);
+end for;
+for i in 1:size(f2,1) loop
+  createPlot(id=42,y={"CMT_flow"},heading="当前Final F2：CMT注入流量",
+    grid=true,legend=true,erase=i==1,filename=f2[i]);
+end for;
+for i in 1:size(f4,1) loop
+  createPlot(id=43,y={"CMT_mass_fraction_true","CMT_mass_fraction_measured"},
+    heading="当前Final F4：CMT真实/测量液相份额",
+    grid=true,legend=true,erase=i==1,filename=f4[i]);
+end for;
+for i in 1:size(f5,1) loop
+  createPlot(id=44,y={"CMT_faulted_command","CMT_flow"},
+    heading="当前Final F5：CMT延迟指令与流量",
+    grid=true,legend=true,erase=i==1,filename=f5[i]);
+end for;
+for i in 1:size(f6,1) loop
+  createPlot(id=45,y={"AOV_A_actual_opening","CMT_flow"},
+    heading="当前Final F6：实际开度与CMT流量",
+    grid=true,legend=true,erase=i==1,filename=f6[i]);
+end for;
+createPlot(id=46,
+  y={"CMT_faulted_command","ADS4_signal","IRWST_command","IRWST_mass_flow"},
+  heading="当前Final B000：ADS-4后CMT保持开启及IRWST压力驱动",
+  grid=true,legend=true,erase=true,filename=rootDir+"/B000.mat");

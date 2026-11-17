@@ -1,0 +1,27 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+
+logFile =
+  "D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/check_pumpcorrect_2inch_sg_ab.log";
+if Modelica.Utilities.Files.exist(logFile) then
+  Modelica.Utilities.Files.removeFile(logFile);
+end if;
+
+baselineModel =
+  "TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.AP1000_SBLOCA_2inch_Top";
+prescribedModel =
+  "TRANSFORM.AP1000_test.AP1000_SBLOCA_LetfAndRight_PumpCorrect.Examples.AP1000_SBLOCA_2inch_SGPrescribedFlow_AB_Top";
+baselineOk = checkModel(baselineModel);
+baselineMessage = getLastError();
+prescribedOk = checkModel(prescribedModel);
+prescribedMessage = getLastError();
+
+Modelica.Utilities.Streams.print(
+  "baseline_model=" + baselineModel +
+  "\nbaseline_check=" + String(baselineOk) +
+  "\nbaseline_message=\n" + baselineMessage +
+  "\n\nprescribed_model=" + prescribedModel +
+  "\nprescribed_check=" + String(prescribedOk) +
+  "\nprescribed_message=\n" + prescribedMessage,
+  logFile);
+exit();

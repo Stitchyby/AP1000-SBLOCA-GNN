@@ -1,0 +1,30 @@
+cd("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/HF_validation/H1970_HYD_MLP_derivative_ab/modelica");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/package.mo");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/HF_validation/H1970_HYD_MLP_derivative_ab/modelica/H1970_HYD_MLP_B1/package.mo");
+openModel("D:/TRANSFORM_Codex/TRANSFORM/AP1000_test/HF_validation/H1970_HYD_MLP_derivative_ab/modelica/H1DerivativeB1Benchmarks.mo");
+Advanced.SparseActivate = true;
+Advanced.NumberOfCores = 4;
+
+okTest = simulateModel("H1970_HYD_MLP_B1.Examples.TestPoints", stopTime=1, numberOfIntervals=10, tolerance=1e-10, method="Dassl", resultFile="B1_TestPoints");
+Modelica.Utilities.Streams.print("success=" + String(okTest) + "\n" + getLastError(), "B1_TestPoints.log");
+
+okReplay = simulateModel("H1DerivativeB1Benchmarks.PrescribedReplay", stopTime=100, numberOfIntervals=1000, tolerance=1e-8, method="Dassl", resultFile="B1_PrescribedReplay_Dassl_1e8");
+Modelica.Utilities.Streams.print("success=" + String(okReplay) + "\n" + getLastError(), "B1_PrescribedReplay_Dassl_1e8.log");
+Modelica.Utilities.Files.copy("dslog.txt", "B1_PrescribedReplay_Dassl_1e8_dslog.txt", true);
+
+ok1 = simulateModel("H1DerivativeB1Benchmarks.ClosedVolumeMLP", stopTime=4, numberOfIntervals=1000, tolerance=1e-4, method="Dassl", resultFile="B1_ClosedVolume_Dassl_1e4");
+Modelica.Utilities.Streams.print("success=" + String(ok1) + "\n" + getLastError(), "B1_ClosedVolume_Dassl_1e4.log");
+Modelica.Utilities.Files.copy("dslog.txt", "B1_ClosedVolume_Dassl_1e4_dslog.txt", true);
+
+ok2 = simulateModel("H1DerivativeB1Benchmarks.ClosedVolumeMLP", stopTime=4, numberOfIntervals=1000, tolerance=1e-6, method="Dassl", resultFile="B1_ClosedVolume_Dassl_1e6");
+Modelica.Utilities.Streams.print("success=" + String(ok2) + "\n" + getLastError(), "B1_ClosedVolume_Dassl_1e6.log");
+Modelica.Utilities.Files.copy("dslog.txt", "B1_ClosedVolume_Dassl_1e6_dslog.txt", true);
+
+ok3 = simulateModel("H1DerivativeB1Benchmarks.ClosedVolumeMLP", stopTime=4, numberOfIntervals=1000, tolerance=1e-8, method="Dassl", resultFile="B1_ClosedVolume_Dassl_1e8");
+Modelica.Utilities.Streams.print("success=" + String(ok3) + "\n" + getLastError(), "B1_ClosedVolume_Dassl_1e8.log");
+Modelica.Utilities.Files.copy("dslog.txt", "B1_ClosedVolume_Dassl_1e8_dslog.txt", true);
+
+ok4 = simulateModel("H1DerivativeB1Benchmarks.ClosedVolumeMLP", stopTime=4, numberOfIntervals=1000, tolerance=1e-6, method="Esdirk45a", resultFile="B1_ClosedVolume_Esdirk45a_1e6");
+Modelica.Utilities.Streams.print("success=" + String(ok4) + "\n" + getLastError(), "B1_ClosedVolume_Esdirk45a_1e6.log");
+Modelica.Utilities.Files.copy("dslog.txt", "B1_ClosedVolume_Esdirk45a_1e6_dslog.txt", true);
+exit();

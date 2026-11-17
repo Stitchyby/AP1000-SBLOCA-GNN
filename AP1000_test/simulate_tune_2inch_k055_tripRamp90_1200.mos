@@ -29,7 +29,7 @@ data(
   break_flash_boost_decay_start_small=470,
   break_flash_boost_decay_full_small=600,
 
-  use_flash_forced_decay_small=true,
+  use_flash_forced_decay_small=false,
   flash_forced_decay_start_small=760,
   flash_forced_decay_full_small=980,
   flash_forced_decay_floor_small=0.15,
@@ -40,7 +40,7 @@ data(
   break_twophase_p_low_small=8.0e6,
   k_break_twophase_Av_small=2.85,
 
-  use_break_twophase_late_boost_small=true,
+  use_break_twophase_late_boost_small=false,
   break_twophase_late_boost_start_small=700,
   break_twophase_late_boost_full_small=870,
   k_break_twophase_late_boost_Av_small=1.15,

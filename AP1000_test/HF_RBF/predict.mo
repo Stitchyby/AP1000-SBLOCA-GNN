@@ -1,6 +1,6 @@
-within TRANSFORM.AP1000_test.HF_RBF;
+﻿within TRANSFORM.AP1000_test.HF_RBF;
 function predict "双层RBF快速预测临界压力、干度和理想质量通量"
-  import SI = Modelica.Units.SI;
+  import      Modelica.Units.SI;
 
   input SI.Pressure p_up "破口上游绝对压力";
   input SI.SpecificEnthalpy h_up "破口上游比焓";
