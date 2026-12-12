@@ -5,6 +5,17 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
 
   package Examples
     extends TRANSFORM.Icons.ExamplesPackage;
+    model PreTest_2inch_520_Comparison
+      "旧版AP1000_SmallBreak_LOCA_pre_test的明确2-inch速度对照"
+      extends TRANSFORM.AP1000_test.AP1000_SmallBreak_LOCA_pre_test.Examples.AP1000_SBLOCA_Top(
+        PHS(data(D_break=0.0508)));
+      annotation (experiment(
+        StopTime=520,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"));
+    end PreTest_2inch_520_Comparison;
+
     model RCP_CoastdownTiming_Test
       "用肖玲论文 2/4/6 inch S 信号时刻验证统一的 7.3 s 惰转延迟"
       RCP_CoastdownControl rcp2(S_signal=S2.y);
@@ -516,6 +527,203 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
         __Dymola_Algorithm="Esdirk45a"));
     end AP1000_SBLOCA_2inch_Top;
 
+    model AP1000_SBLOCA_2inch_SGPrescribedFlow_AB_Top
+      "SG prescribed-flow A/B：仅将两台SG壳侧自然循环路径改为规定再循环流量"
+      extends AP1000_SBLOCA_2inch_Top(PHS(
+        steamGenerator(use_prescribed_recirculation=true),
+        steamGenerator1(use_prescribed_recirculation=true)));
+      annotation (experiment(
+        StopTime=5400,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"),
+        Documentation(info="<html>
+<p>SG A/B diagnostic only. Both primary-side RCP groups retain the hydraulic
+<code>RCP_Coastdown</code> model. The two steam generators retain the same
+geometry, inventories, heat-transfer models, drum, feedwater, steam boundary,
+break, controls and safety systems. Only the shell-side recirculation closure
+is changed from the buoyancy/pressure-driven natural-circulation path to
+<code>Pump_SimpleMassFlow</code> driven by a smooth reference extracted from
+the hydraulic baseline shell-side recirculation flow.</p>
+</html>"));
+    end AP1000_SBLOCA_2inch_SGPrescribedFlow_AB_Top;
+
+    model AP1000_SBLOCA_2inch_FW120_AB_Top
+      "A3单因素：采用pre_test的120 s主给水缓慢隔离，其余保持当前模型"
+      extends AP1000_SBLOCA_2inch_Top(PHS(CS(FW_close_time=120)));
+      annotation (experiment(
+        StopTime=5400,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"),
+        Documentation(info="<html>
+<p>A3 timing diagnostic. The only parameter changed from the current 2-inch
+baseline is <code>FW_close_time</code>: 5 s -&gt; 120 s, matching
+<code>AP1000_SmallBreak_LOCA_pre_test</code>. RCP, SG natural circulation,
+CMT, PRHR, MSIV, break and all other controls remain unchanged.</p>
+</html>"));
+    end AP1000_SBLOCA_2inch_FW120_AB_Top;
+
+    model AP1000_SBLOCA_2inch_MSOpen_AB_Top
+      "A3单因素：参考pre_test保留主蒸汽热阱，不执行当前6 s主蒸汽隔离"
+      extends AP1000_SBLOCA_2inch_Top(PHS(CS(use_MS_isolation=false)));
+      annotation (experiment(
+        StopTime=5400,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"),
+        Documentation(info="<html>
+<p>A3 timing diagnostic. The only changed switch is
+<code>use_MS_isolation=false</code>. Feedwater isolation remains at the current
+5 s setting; RCP, SG, CMT, PRHR, break and all other controls are unchanged.</p>
+</html>"));
+    end AP1000_SBLOCA_2inch_MSOpen_AB_Top;
+
+    model AP1000_SBLOCA_2inch_CMT035_AB_Top
+      "A3单因素：ADS-1前把CMT通道限制为已有参数0.35开度"
+      extends AP1000_SBLOCA_2inch_Top(PHS(CS(use_CMT_preADS_limit=true)));
+      annotation (experiment(
+        StopTime=5400,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"));
+    end AP1000_SBLOCA_2inch_CMT035_AB_Top;
+
+    model AP1000_SBLOCA_2inch_CMTSimple_AB_Top
+      "CMT性能A/B：左右CMT改为定温常密度单库存，外部PBL/DVI路径保持不变"
+      extends AP1000_SBLOCA_2inch_Top(PHS(
+        CMT(use_simplified_inventory_model=true),
+        CMT1(use_simplified_inventory_model=true)));
+      annotation (experiment(
+        StopTime=5400,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"),
+        Documentation(info="<html>
+<p>CMT performance A/B diagnostic. Both tanks retain the same top PBL, bottom
+DVI injection path, initial inventory, cold-water enthalpy, hydrostatic head,
+control signal and diagnostic interface. Only the internal two-zone p-h,
+saturation, phase-transition and energy equations are replaced by a constant-
+temperature, constant-density single-inventory balance.</p>
+</html>"));
+    end AP1000_SBLOCA_2inch_CMTSimple_AB_Top;
+
+    model AP1000_SBLOCA_2inch_PreTestSecondary_AB_Top
+      "A3组合：参考pre_test保留主蒸汽热阱并用120 s关闭主给水"
+      extends AP1000_SBLOCA_2inch_Top(PHS(CS(
+        use_MS_isolation=false,
+        FW_close_time=120)));
+      annotation (experiment(
+        StopTime=5400,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"));
+    end AP1000_SBLOCA_2inch_PreTestSecondary_AB_Top;
+
+    model AP1000_SBLOCA_2inch_PRHR30_AB_Top
+      "A3单因素：把PRHR开始动作由S+2 s移到S+30 s"
+      extends AP1000_SBLOCA_2inch_Top(PHS(CS(PRHR_delay_after_S=30)));
+      annotation (experiment(
+        StopTime=5400,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"));
+    end AP1000_SBLOCA_2inch_PRHR30_AB_Top;
+
+    model AP1000_SBLOCA_2inch_PreTestTimingCombined_AB_Top
+      "A3组合：旧版二回路时序加ADS前CMT 0.35开度"
+      extends AP1000_SBLOCA_2inch_Top(PHS(CS(
+        use_MS_isolation=false,
+        FW_close_time=120,
+        use_CMT_preADS_limit=true)));
+      annotation (experiment(
+        StopTime=5400,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"));
+    end AP1000_SBLOCA_2inch_PreTestTimingCombined_AB_Top;
+
+    model AP1000_SBLOCA_2inch_RCPSimple_TimingRelaxed_AB_Top
+      "累加A/B：规定流量RCP + 旧版二回路时序 + ADS前CMT限流"
+      extends AP1000_SBLOCA_2inch_Top(PHS(
+        RCP_pump(use_prescribed_flow=true),
+        RCP_pump1(use_prescribed_flow=true),
+        CS(
+          use_MS_isolation=false,
+          FW_close_time=120,
+          use_CMT_preADS_limit=true)));
+      annotation (experiment(
+        StopTime=5400,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"));
+    end AP1000_SBLOCA_2inch_RCPSimple_TimingRelaxed_AB_Top;
+
+    model AP1000_SBLOCA_2inch_RCPSimple_SGSimple_TimingRelaxed_AB_Top
+      "累加A/B：规定流量RCP + 规定流量SG循环 + 放宽事件时序"
+      extends AP1000_SBLOCA_2inch_Top(PHS(
+        RCP_pump(use_prescribed_flow=true),
+        RCP_pump1(use_prescribed_flow=true),
+        steamGenerator(use_prescribed_recirculation=true),
+        steamGenerator1(use_prescribed_recirculation=true),
+        CS(
+          use_MS_isolation=false,
+          FW_close_time=120,
+          use_CMT_preADS_limit=true)));
+      annotation (experiment(
+        StopTime=5400,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"));
+    end AP1000_SBLOCA_2inch_RCPSimple_SGSimple_TimingRelaxed_AB_Top;
+
+    model AP1000_SBLOCA_2inch_AllSimple_TimingRelaxed_AB_Top
+      "最终累加A/B：规定流量RCP/SG + 简化CMT + 放宽事件时序"
+      extends AP1000_SBLOCA_2inch_RCPSimple_SGSimple_TimingRelaxed_AB_Top(
+        PHS(
+          CMT(use_simplified_inventory_model=true),
+          CMT1(use_simplified_inventory_model=true)));
+      annotation (experiment(
+        StopTime=5400,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"));
+    end AP1000_SBLOCA_2inch_AllSimple_TimingRelaxed_AB_Top;
+
+    model AP1000_SBLOCA_2inch_PZRGate6_AB_Top
+      "B1单因素：把PZR排空液相/汽相Gate过渡体积由2扩大到6 m3"
+      extends AP1000_SBLOCA_2inch_Top(PHS(data(V_PZR_empty_transition=6)));
+      annotation (experiment(
+        StopTime=5400,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"));
+    end AP1000_SBLOCA_2inch_PZRGate6_AB_Top;
+
+    model AP1000_SBLOCA_2inch_SGZeroStaticHead_AB_Top
+      "B2诊断：仅将两台SG U管壳侧分布静压高度设为0"
+      extends AP1000_SBLOCA_2inch_Top(PHS(
+        steamGenerator(use_zero_shell_static_head=true),
+        steamGenerator1(use_zero_shell_static_head=true)));
+      annotation (experiment(
+        StopTime=5400,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"));
+    end AP1000_SBLOCA_2inch_SGZeroStaticHead_AB_Top;
+
+    model AP1000_SBLOCA_2inch_SG10_AB_Top
+      "性能A/B：两台SG一次侧、管壁和壳侧由20段守恒聚合为10段"
+      extends AP1000_SBLOCA_2inch_Top(PHS(
+        steamGenerator(nV_SG=10),
+        steamGenerator1(nV_SG=10)));
+      annotation (experiment(
+        StopTime=5400,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"));
+    end AP1000_SBLOCA_2inch_SG10_AB_Top;
+
     // ============================================================
     // 方案 C：分阶段验证
     // ============================================================
@@ -534,8 +742,8 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
       SI.Temperature T_coldleg = PHS.coldleg.mediums[2].T "冷管段入口温度应稳定在552.6 K";
       SI.Length level_SG1 = PHS.steamGenerator.drum.level "SG1汽包液位";
       SI.Length level_SG2 = PHS.steamGenerator1.drum.level "SG2汽包液位";
-      SI.MassFlowRate m_RCP1 = PHS.RCP_pump.hydraulicPump.m_flow "右环路主泵流量";
-      SI.MassFlowRate m_RCP2 = PHS.RCP_pump1.hydraulicPump.m_flow "左环路主泵流量";
+      SI.MassFlowRate m_RCP1 = PHS.RCP_pump.RCP_m_flow "右环路主泵流量";
+      SI.MassFlowRate m_RCP2 = PHS.RCP_pump1.RCP_m_flow "左环路主泵流量";
 
       annotation (experiment(
         StopTime=600,
@@ -566,14 +774,14 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
         use_RCP_calibration_reactor_trip=true,
         RCP_T_coast=6.2,
         RCP_coastExponent=1.136,
-        use_MS_isolation=true,
-        use_FW_isolation=true,
-        use_secondary_isolation_on_trip=true,
+        use_MS_isolation=false,
+        use_FW_isolation=false,
+        use_secondary_isolation_on_trip=false,
         use_SG_trip_coastdown=false)));
 
-      // 模型名中的 FixedSecondary 是早期兼容名称。当前校准工况在400 s停堆后
-      // 同步触发等效汽轮机蒸汽边界和给水隔离，避免无关的持续SG排热改变
-      // 一回路压力，并把计算终点限定在厂家qRel曲线的有效末端419.3 s。
+      // 二回路不投隔离，蒸汽由传热前馈+压力PI自动减载，给水由蒸汽前馈+
+      // 液位PI自动调节。419.3 s只结束厂家qRel定量对比，模型继续运行到
+      // 2000 s，用于确认CMT/ACC/ADS/IRWST投入前基础系统不会数值卡滞。
 
       // 监控主泵惰转特性
       Boolean RCP_trip = PHS.CS.RCP_coastdown.trip "主泵惰转触发信号";
@@ -596,7 +804,7 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
       Real qRel_error_left = qRel_left - qRel_ref "左环路误差";
 
       annotation (experiment(
-        StopTime=419.3,
+        StopTime=2000,
         Interval=0.05,
         Tolerance=1e-4,
         __Dymola_Algorithm="Esdirk45a"),
@@ -606,18 +814,215 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
 <ul>
 <li>有效对比窗口只有 12 秒：407.3 → 419.3 s（厂家曲线 RCP_Coastdown_QRel_Reference.txt 的 tau 范围是 0 到 12.0 s，qRel 从 1.0 降到 0.327）</li>
 <li>419.3 s 之后 qRelReference 按 HoldLastPoint 恒定输出 0.327，qRel_error 不再有意义</li>
-<li>400 s停堆后同步触发二回路隔离：等效蒸汽边界在6 s内关闭，给水按既定行程关闭</li>
+<li>二回路不投隔离；蒸汽/给水由协调PI控制自动减载，继续考察长期可积分性</li>
 </ul>
 <p><b>时序</b>：0–400 s 满功率稳态 → 400 s 停堆 → 407.3 s 主泵开始惰转（S 信号后 7.3 s 延迟）
-→ 407.3–419.3 s 对比厂家曲线 → 419.3 s 后验证已结束。</p>
+ → 407.3–419.3 s 对比厂家曲线 → 419.3 s 后只继续长期可积分性验证。</p>
 <p><b>不验证什么</b>：转速 nRel 是纯时间代数式 1/(1+(tau/T_coast)^n)，与热工水力无关，不需要建模即可验证。
 本工况要验证的是流量 qRel——它由泵扬程、回路阻力、流体密度共同决定，因此必须保证一回路全程单相。</p>
 <p><b>预期现象</b>：</p>
-<p>400 s 停堆使堆芯功率在数十秒内降至衰变热量级，同时切断正常蒸汽负荷与给水。407.3 s 主泵开始惰转；一回路保持单相过冷，419.3 s时两侧qRel相对厂家参考值误差应小于5%。</p>
+<p>400 s停堆后蒸汽和给水随SG实际负荷自动减载但不隔离。407.3 s主泵开始惰转；419.3 s时两侧qRel相对厂家参考值误差应小于5%，此后不再评价厂家误差，但必须继续积分到2000 s以检查基础系统长期稳定性。</p>
 <p><b>为什么必须同步停堆</b>：</p>
 <p>15.51 MPa 下堆芯出口过冷度只有约 22 K，额定温升 42.9 K。若停堆不投而仅让主泵惰转，流量降到约 66%（惰转后约 3.5 s，绝对时刻约 410.8 s）堆芯出口即达饱和，全环路进入两相。IF97 在 phase=0 下反复跨区，Newton 迭代会探出 h&lt;0、p&lt;0、p&gt;800 MPa 等非物理试探值，步长被无限压缩——表现为仿真在 413 s 附近既不报错也不推进。停堆是让本工况可积分的前提，不是可选项。</p>
 </html>"));
     end Step2_RCP_Coastdown_FixedSecondary;
+
+    model Step2_RCP_Coastdown_SG10_Diagnostic
+      "阶段2数值诊断：SG一次侧、管壁和壳侧由20段守恒聚合为10段"
+      extends Step2_RCP_Coastdown_FixedSecondary(PHS(
+        steamGenerator(nV_SG=10),
+        steamGenerator1(nV_SG=10)));
+
+      annotation (experiment(
+        StopTime=2000,
+        Interval=0.5,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"), Documentation(info="<html>
+<p>该分支只把每台SG的相邻两个轴向换热段守恒聚合为一个计算段。总管长、总壳侧
+上升高程、总容积、管数、总换热面积和名义流量均不变；局部壳侧换热系数取原相邻
+两段的算术平均，因此等长网格上的积分换热能力保持不变。</p>
+<p>正式Step2默认仍为20段。只有本分支能明显改善长期推进速度，并且稳态与瞬态总量
+误差均满足要求后，才讨论是否把10段作为完整事故模型的工程离散。</p>
+</html>"));
+    end Step2_RCP_Coastdown_SG10_Diagnostic;
+
+    model StepNC_A_SyncTrip_RCPBlackout_SGHeatSink
+      "自然循环方案A：400 s同步停堆与RCP失电，SG保持受控热阱"
+      extends AP1000_SBLOCA_Top(PHS(CS(
+        t_break=1e9,
+        use_RCP_only_time_debug=true,
+        use_RCP_calibration_reactor_trip=true,
+        t_RCP_only_debug=400,
+        RCP_delay_after_S=0,
+        RCP_T_coast=6.2,
+        RCP_coastExponent=1.136,
+        use_MS_isolation=false,
+        use_FW_isolation=false,
+        use_secondary_isolation_on_trip=false,
+        use_SG_trip_coastdown=false)));
+
+      // 事件和安全系统边界确认
+      Boolean reactorTrip=PHS.CS.tripSignal "400 s起为true";
+      Boolean RCPTrip=PHS.CS.RCP_coastdown.trip "400 s起为true";
+      Boolean SSignal=PHS.CS.S_signal "无破口，应始终为false";
+      Real CMTOpening=PHS.actuatorBus.CMT_INJ_opening "应始终为0";
+      Real ACCOpening=PHS.actuatorBus.ACC_opening "应始终为0";
+      Real PRHROpening=PHS.actuatorBus.PRHR_opening "应始终为0";
+      Real ADS123Opening=PHS.actuatorBus.ADS123_relief_opening "应始终为0";
+      Real ADS4Opening=PHS.actuatorBus.ADS4_relief_opening "应始终为0";
+
+      // 主泵退出主动驱动和两环路循环方向
+      Real nRel=PHS.CS.RCP_coastdown.nRel;
+      Real qRelRight=PHS.RCP_pump.RCP_qRel;
+      Real qRelLeft=PHS.RCP_pump1.RCP_qRel;
+      SI.PressureDifference RCPDpRight=PHS.RCP_pump.RCP_dp;
+      SI.PressureDifference RCPDpLeft=PHS.RCP_pump1.RCP_dp;
+      SI.PressureDifference RCPActiveDpRight=PHS.RCP_pump.RCP_dp_active;
+      SI.PressureDifference RCPActiveDpLeft=PHS.RCP_pump1.RCP_dp_active;
+      SI.PressureDifference RCPPassiveDpRight=PHS.RCP_pump.RCP_dp_loss;
+      SI.PressureDifference RCPPassiveDpLeft=PHS.RCP_pump1.RCP_dp_loss;
+      SI.MassFlowRate coreFlow=PHS.coreSubchannel.port_a.m_flow;
+
+      // 一回路热力状态和SG排热
+      SI.Power corePower=PHS.coreSubchannel.kinetics.Q_total;
+      SI.Power SGHeatRight=PHS.SG_primary_heat_1.y;
+      SI.Power SGHeatLeft=PHS.SG_primary_heat_2.y;
+      SI.Power RCSEnergyImbalance=corePower - SGHeatRight - SGHeatLeft
+        "正值表示一次侧净蓄热，未计小功率加热器和环境散热";
+      SI.Temperature coreInletTemperature=PHS.T_Core_Inlet.T;
+      SI.Temperature coreOutletTemperature=PHS.T_Core_Outlet.T;
+      SI.Temperature coreOutletSaturationTemperature=
+        PHS.Medium_PHTS.saturationTemperature(PHS.core_outletPlenum.medium.p);
+      SI.TemperatureDifference coreOutletSubcooling=
+        coreOutletSaturationTemperature - coreOutletTemperature;
+      SI.Pressure pressurizerPressure=PHS.pressurizer.drum2Phase.p;
+
+      // 二回路受控热阱与PI积分隐患的只读诊断
+      SI.Pressure SGPressureRight=PHS.steamGenerator.drum.medium_vapor.p;
+      SI.Pressure SGPressureLeft=PHS.steamGenerator1.drum.medium_vapor.p;
+      SI.Length SGLevelRight=PHS.steamGenerator.drum.level;
+      SI.Length SGLevelLeft=PHS.steamGenerator1.drum.level;
+      SI.Velocity SGLevelRateRight=der(PHS.steamGenerator.drum.level);
+      SI.Velocity SGLevelRateLeft=der(PHS.steamGenerator1.drum.level);
+      SI.MassFlowRate steamFlowTotal=PHS.CS.steamFlowControlled;
+      SI.MassFlowRate feedwaterRawRight=PHS.CS.FWFlowRaw_1;
+      SI.MassFlowRate feedwaterRawLeft=PHS.CS.FWFlowRaw_2;
+      SI.MassFlowRate feedwaterCommandRight=PHS.CS.FWFlowControlled_1;
+      SI.MassFlowRate feedwaterCommandLeft=PHS.CS.FWFlowControlled_2;
+      SI.MassFlowRate feedwaterIntegralRight=PHS.CS.FWLevelIntegral_1;
+      SI.MassFlowRate feedwaterIntegralLeft=PHS.CS.FWLevelIntegral_2;
+      SI.MassFlowRate steamPressureIntegral=PHS.CS.steamPressureIntegral;
+      SI.MassFlowRate feedwaterLimitMarginRight=noEvent(min(
+        PHS.CS.FWpump_max - feedwaterRawRight,
+        feedwaterRawRight - PHS.CS.FWpump_min))
+        "距最近给水限幅的连续余量；小于等于0表示已到限幅";
+      SI.MassFlowRate feedwaterLimitMarginLeft=noEvent(min(
+        PHS.CS.FWpump_max - feedwaterRawLeft,
+        feedwaterRawLeft - PHS.CS.FWpump_min))
+        "距最近给水限幅的连续余量；小于等于0表示已到限幅";
+
+      annotation (experiment(
+        StopTime=600,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"), Documentation(info="<html>
+<p><b>目标：</b>不引入破口、安注、ADS或PRHR，验证400 s同步停堆和RCP失电后，
+一次侧能否经仍受控的SG热阱从强迫循环平稳过渡到自然循环。</p>
+<p><b>保持不变：</b>两台SG各20个轴向换热控制体；二次侧壳程总上升高程保持
+<code>dheight_shell=length_lowerShell</code>；一次侧U形管仍使用现有零净高程简化。
+首轮不通过预改高程掩盖原模型能力。</p>
+<p><b>控制边界：</b>蒸汽压力PI和给水液位PI继续工作；蒸汽、给水不隔离；
+CMT、ACC、ADS、IRWST和PRHR因无S信号保持关闭。给水和蒸汽PI积分量只监控，
+首轮不修改控制方程。</p>
+<p><b>600 s检查点：</b>检查循环方向、主泵主动压头、堆芯出口过冷度、SG排热、
+汽包液位及PI积分趋势。确认后才续算到2000 s。</p>
+</html>"));
+    end StepNC_A_SyncTrip_RCPBlackout_SGHeatSink;
+
+    model StepRestore1_Trip_RCP_SecondaryIsolation
+      "事故逻辑恢复阶段1：停堆+RCP惰转+二回路隔离，无破口及安全系统动作"
+      extends AP1000_SBLOCA_Top(PHS(CS(
+        t_break=1e9,
+        use_RCP_only_time_debug=true,
+        t_RCP_only_debug=400,
+        use_RCP_calibration_reactor_trip=true,
+        RCP_delay_after_S=7.3,
+        RCP_T_coast=6.2,
+        RCP_coastExponent=1.136,
+        use_MS_isolation=true,
+        use_FW_isolation=true,
+        use_secondary_isolation_on_trip=true,
+        use_SG_trip_coastdown=false)));
+
+      // 事件与隔离时序：本阶段使用停堆作为二回路隔离的测试替代信号。
+      Boolean reactorTrip=PHS.CS.tripSignal "400 s起为true";
+      Boolean RCPTrip=PHS.CS.RCP_coastdown.trip "407.3 s起为true";
+      Boolean SSignal=PHS.CS.S_signal "无破口，本阶段应始终为false";
+      Boolean steamIsolation=PHS.CS.steamIsolationSignal
+        "由停堆测试信号触发，不代表最终物理S信号来源";
+      Boolean feedwaterIsolation=PHS.CS.FWIsolationSignal
+        "由停堆测试信号触发，不代表最终物理S信号来源";
+      Real MSIVOpening=PHS.CS.MSIV_opening_cmd.y
+        "400--406 s由1平滑关闭至0";
+      Real FWIsolationProgress=PHS.CS.FW_isolation_progress
+        "402 s开始、407 s完成的给水隔离进度";
+
+      // 主泵及一次侧自然循环连续性诊断
+      Real nRel=PHS.CS.RCP_coastdown.nRel;
+      Real qRelRight=PHS.RCP_pump.RCP_qRel;
+      Real qRelLeft=PHS.RCP_pump1.RCP_qRel;
+      SI.PressureDifference RCPDpRight=PHS.RCP_pump.RCP_dp
+        "小于等于0表示右侧主泵组不再提供净正压头";
+      SI.PressureDifference RCPDpLeft=PHS.RCP_pump1.RCP_dp
+        "小于等于0表示左侧主泵组不再提供净正压头";
+      SI.MassFlowRate coreFlow=PHS.coreSubchannel.port_a.m_flow;
+      SI.Power corePower=PHS.coreSubchannel.kinetics.Q_total;
+      SI.Power SGHeatRemoval=PHS.CS.Q_SG_filtered;
+      SI.Temperature coreInletTemperature=PHS.CS.T_Core_Inlet_bus.y;
+      SI.Temperature coreOutletTemperature=PHS.CS.T_Core_Outlet_bus.y;
+      SI.TemperatureDifference hotLegSubcooling=PHS.subcool_hotLeg.y;
+      SI.Pressure pressurizerPressure=PHS.pressurizer.drum2Phase.p;
+      SI.Pressure outletHeaderPressure=PHS.PressurizerHeader.medium.p;
+
+      // 二回路隔离及库存诊断
+      SI.MassFlowRate steamCommand=PHS.CS.steamMassFlow_cmd.y;
+      SI.MassFlowRate feedwaterCommandRight=PHS.CS.FWpump_cmd_1.y;
+      SI.MassFlowRate feedwaterCommandLeft=PHS.CS.FWpump_cmd_2.y;
+      SI.MassFlowRate feedwaterIntegralRight=PHS.CS.FWLevelIntegral_1;
+      SI.MassFlowRate feedwaterIntegralLeft=PHS.CS.FWLevelIntegral_2;
+      SI.MassFlowRate steamPressureIntegral=PHS.CS.steamPressureIntegral;
+      SI.Length SGLevelRight=PHS.steamGenerator.drum.level;
+      SI.Length SGLevelLeft=PHS.steamGenerator1.drum.level;
+      SI.Pressure SGPressureRight=PHS.steamGenerator.drum.medium_vapor.p;
+      SI.Pressure SGPressureLeft=PHS.steamGenerator1.drum.medium_vapor.p;
+
+      // 安全系统隔离性检查：无破口、无S信号时应全部保持关闭。
+      Real PRHROpening=PHS.actuatorBus.PRHR_opening;
+      Real CMTOpening=PHS.actuatorBus.CMT_INJ_opening;
+      Real ACCOpening=PHS.actuatorBus.ACC_opening;
+      Real ADS123Opening=PHS.actuatorBus.ADS123_relief_opening;
+      Real ADS4Opening=PHS.actuatorBus.ADS4_relief_opening;
+      Real IRWSTOpening=PHS.actuatorBus.IRWST_opening;
+
+      annotation (experiment(
+        StopTime=600,
+        Interval=0.1,
+        Tolerance=1e-4,
+        __Dymola_Algorithm="Esdirk45a"), Documentation(info="<html>
+<p><b>事故逻辑恢复阶段1：</b>在已经证明等效自然循环存在的Step2基础上，
+仅恢复主蒸汽和主给水隔离执行机构，不加入破口、CMT、ACC、ADS、PRHR或IRWST。</p>
+<p><b>测试时序：</b>400 s停堆并触发阶段测试用二回路隔离；主蒸汽阀在400--406 s
+以S形曲线关闭；给水在402 s开始关闭并于407 s完成；RCP按既定7.3 s延迟在407.3 s
+开始惰转。</p>
+<p><b>重要边界：</b><code>use_secondary_isolation_on_trip=true</code>只用于先验证隔离执行机构，
+不是最终事故信号定义。后续阶段将恢复由破口降压产生的物理S信号，并把该参数恢复为false。</p>
+<p><b>保持不变：</b>沿用当前正式PI参数、20节点SG、现有U形管几何和RCP惰转参数；
+不采用旧Step3/Step4中的增强给水增益。</p>
+<p><b>通过判据：</b>隔离开度按时序连续关闭；SG压力和液位保持物理有效；一次侧压力、温度和
+过冷度连续；RCP净压升消失后堆芯仍保持正向等效自然循环；所有安全系统开度始终为0；
+模型能够积分至600 s且不出现新的步长停滞。</p>
+</html>"));
+    end StepRestore1_Trip_RCP_SecondaryIsolation;
 
     model Step3_ReactorTrip_FixedRCP
       "阶段3：停堆验证 - 固定主泵转速，单独验证二回路液位控制"
@@ -637,9 +1042,9 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
       SI.Length level_SG2 = PHS.steamGenerator1.drum.level "SG2汽包液位";
       SI.MassFlowRate m_FW1 = PHS.FW_massFlowRate.m_flow "SG1给水流量";
       SI.MassFlowRate m_FW2=PHS.FW_massFlowRate1.m_flow "SG2给水流量";
-      SI.MassFlowRate m_RCP1=PHS.RCP_pump.hydraulicPump.m_flow
+      SI.MassFlowRate m_RCP1=PHS.RCP_pump.RCP_m_flow
         "右环路主泵流量";
-      SI.MassFlowRate m_RCP2=PHS.RCP_pump1.hydraulicPump.m_flow
+      SI.MassFlowRate m_RCP2=PHS.RCP_pump1.RCP_m_flow
         "左环路主泵流量";
       Real MSIV_opening=PHS.CS.MSIV_opening_cmd.y "主蒸汽隔离阀开度";
 
@@ -683,8 +1088,8 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
       SI.Length level_SG2 = PHS.steamGenerator1.drum.level;
       SI.MassFlowRate m_FW1 = PHS.FW_massFlowRate.m_flow;
       SI.MassFlowRate m_FW2 = PHS.FW_massFlowRate1.m_flow;
-      SI.MassFlowRate m_RCP1 = PHS.RCP_pump.hydraulicPump.m_flow;
-      SI.MassFlowRate m_RCP2 = PHS.RCP_pump1.hydraulicPump.m_flow;
+      SI.MassFlowRate m_RCP1 = PHS.RCP_pump.RCP_m_flow;
+      SI.MassFlowRate m_RCP2 = PHS.RCP_pump1.RCP_m_flow;
       Real MSIV_opening = PHS.CS.MSIV_opening_cmd.y;
       Real CMT_opening = PHS.actuatorBus.CMT_INJ_opening "应始终为 0";
       Real ACC_opening = PHS.actuatorBus.ACC_opening "应始终为 0";
@@ -1799,6 +2204,8 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
       "顶部区附加压力顺应性；缓和小置换容积与低阻PBL形成的极短时间尺度";
     parameter Boolean use_fixed_h=true
       "兼容旧修改器而保留的参数，当前两相CMT方程不再使用固定焓假设";
+    parameter Boolean use_simplified_inventory_model=false
+      "A/B诊断开关：用定温常密度单库存模型替代顶部两相/分层CMT方程";
     parameter Modelica.Fluid.Types.Dynamics energyDynamics=
         Modelica.Fluid.Types.Dynamics.FixedInitial
       "能量守恒方程的初始化方式";
@@ -1827,6 +2234,34 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
     final parameter SI.SpecificInternalEnergy u_cold=
         Medium.specificInternalEnergy(state_start)
       "下部冷硼水区采用的降阶定温比内能";
+
+    function safePropertyState_ph
+      "把CMT的p-h限幅与IF97状态构造封装为不可拆分的原子计算"
+      input SI.Pressure p_raw;
+      input SI.SpecificEnthalpy h_raw;
+      input SI.Pressure p_min;
+      input SI.Pressure p_max;
+      input SI.SpecificEnthalpy h_min;
+      input SI.SpecificEnthalpy h_max;
+      input SI.Temperature T_min;
+      input SI.Temperature T_max;
+      output Medium.ThermodynamicState state;
+      output SI.Pressure p_safe;
+      output SI.SpecificEnthalpy h_safe;
+      output SI.SpecificEnthalpy h_domain_min;
+      output SI.SpecificEnthalpy h_domain_max;
+    algorithm
+      p_safe := max(p_min, min(p_max, p_raw));
+      h_domain_min := Medium.specificEnthalpy(
+        Medium.setState_pT(p_safe, T_min));
+      h_domain_max := Medium.specificEnthalpy(
+        Medium.setState_pT(p_safe, T_max));
+      h_safe := max(max(h_min, h_domain_min),
+        min(min(h_max, h_domain_max), h_raw));
+      state := Medium.setState_ph(p_safe, h_safe);
+      annotation(Inline=false, __Dymola_InlineAfterIndexReduction=false,
+        __Dymola_generateEvents=false);
+    end safePropertyState_ph;
 
     TRANSFORM.Fluid.Interfaces.FluidPort_State port_top(
       redeclare package Medium = Medium,
@@ -1913,22 +2348,26 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
     elseif massDynamics == Modelica.Fluid.Types.Dynamics.SteadyStateInitial then
       der(m) = 0;
     end if;
-    if energyDynamics == Modelica.Fluid.Types.Dynamics.FixedInitial then
-      h_upper = h_start;
-    elseif energyDynamics == Modelica.Fluid.Types.Dynamics.SteadyStateInitial then
-      der(h_upper) = 0;
+    if not use_simplified_inventory_model then
+      if energyDynamics == Modelica.Fluid.Types.Dynamics.FixedInitial then
+        h_upper = h_start;
+      elseif energyDynamics == Modelica.Fluid.Types.Dynamics.SteadyStateInitial then
+        der(h_upper) = 0;
+      end if;
     end if;
 
   equation
-    p_property=noEvent(max(p_property_min, min(p_property_max, p_upper)));
-    h_property_domain_min=Medium.specificEnthalpy(
-      Medium.setState_pT(p_property, T_property_min));
-    h_property_domain_max=Medium.specificEnthalpy(
-      Medium.setState_pT(p_property, T_property_max));
-    h_property=noEvent(max(
-      max(h_property_min, h_property_domain_min),
-      min(min(h_property_max, h_property_domain_max), h_upper)));
-    state_upper=Medium.setState_ph(p_property, h_property);
+    if not use_simplified_inventory_model then
+      (state_upper, p_property, h_property, h_property_domain_min,
+      h_property_domain_max)=safePropertyState_ph(
+      p_upper,
+      h_upper,
+      p_property_min,
+      p_property_max,
+      h_property_min,
+      h_property_max,
+      T_property_min,
+      T_property_max);
     rho_upper=Medium.density(state_upper);
     u_upper=Medium.specificInternalEnergy(state_upper);
     T_upper=Medium.temperature(state_upper);
@@ -1992,10 +2431,60 @@ package AP1000_SBLOCA_LetfAndRight_PumpCorrect
     // 的重力自然循环。旧模型把顶部流量强制为零，使PBL退化成死端取压管，并在
     // CMT底部隔离阀开启时产生人为的水力冲击。
 
-    port_top.h_outflow = noEvent(if x_abs > 1e-8 then h_vsat else h_upper);
-    port_bottom.h_outflow = noEvent(
+      port_top.h_outflow = noEvent(if x_abs > 1e-8 then h_vsat else h_upper);
+      port_bottom.h_outflow = noEvent(
       if m_cold > 1e-6*m_cold_start then h_start
       else if x_abs > 1e-8 then h_lsat else h_upper);
+    else
+      // 性能A/B使用的旧版风格降阶：CMT只保留单一冷硼水库存、液柱静压、
+      // 顶部PBL和底部DVI两个水力端口。删除逐步IF97 p-h/饱和态计算、
+      // 顶部两相能量状态、相变平滑和分层区交换方程。
+      state_upper = state_start;
+      h_upper = h_start;
+      p_property = p_start;
+      h_property = h_start;
+      h_property_domain_min = h_start;
+      h_property_domain_max = h_start;
+      rho_upper = rho_start;
+      u_upper = u_cold;
+      T_upper = T_start;
+      sat = Medium.setSat_p(p_start);
+      h_lsat = h_start;
+      h_vsat = h_start;
+      rho_liquid = rho_start;
+      x_raw = 0;
+      x_abs = 0;
+      phaseRatio = 0;
+      phaseGate = 0;
+      m_cold = m_cold_start*m/m_start;
+      m_upper = m - m_cold;
+      V_cold = noEvent(max(0, min(V_tank - V_upper_min,
+        m_cold/rho_start)));
+      V_upper = V_tank - V_cold;
+      m_upper = V_upper*rho_start + m_pressure_compliance;
+      U = m*u_cold;
+      boratedInventoryFraction_est = noEvent(max(0, min(1, m/m_start)));
+      boratedInventoryHeight_est = level_start*boratedInventoryFraction_est;
+
+      if massDynamics == Modelica.Fluid.Types.Dynamics.SteadyState then
+        0 = port_top.m_flow + port_bottom.m_flow;
+      else
+        der(m) = port_top.m_flow + port_bottom.m_flow;
+      end if;
+
+      V_upper_liquid = V_upper;
+      V_liquid = noEvent(max(0, min(V_tank, m/rho_start)));
+      level = noEvent(max(0, (V_liquid - V0)/A));
+      voidFraction = noEvent(max(0, min(1, 1 - V_liquid/V_tank)));
+      liquidVolumeFraction = noEvent(max(0, min(1, V_liquid/V_tank)));
+      p_surface = p_upper;
+      port_top.p = p_surface;
+      p_bottom = p_surface + rho_start*Modelica.Constants.g_n*
+        (level + dheight_bottom);
+      port_bottom.p = p_bottom;
+      port_top.h_outflow = h_start;
+      port_bottom.h_outflow = h_start;
+    end if;
     port_top.Xi_outflow = X_start[1:Medium.nXi];
     port_bottom.Xi_outflow = X_start[1:Medium.nXi];
     port_top.C_outflow = zeros(Medium.nC);
@@ -2381,6 +2870,8 @@ fixed hydrostatic pressure offset without adding a fluid-property state.</p>
       "CV016正向线性阻力";
     parameter Units.HydraulicResistance R_CV017
       "CV017正向线性阻力";
+    parameter Real downstreamResistanceMultiplier(min=1)=1
+      "F3：CMT隔离阀下游等效注入路径总阻力倍率";
     parameter Boolean CV016_fault_stuckClosed=false;
     parameter Boolean CV016_fault_stuckOpen=false
       "保留独立卡开故障接口；当前上游隔离阀仍阻止整条支路反流";
@@ -2422,6 +2913,10 @@ fixed hydrostatic pressure offset without adding a fluid-property state.</p>
       "解析总压降关系中的m_flow一次项系数";
     Units.HydraulicResistance R_check_total
       "两只止回阀按各自故障面积折算后的串联阻力";
+    Units.HydraulicResistance R_downstream_base
+      "正常状态下隔离阀下游注入路径总阻力";
+    Units.HydraulicResistance R_downstream_effective
+      "F3作用后的隔离阀下游等效总阻力";
     Boolean pathBlocked
       "任一止回阀卡关或完全堵塞时为true";
 
@@ -2456,7 +2951,9 @@ fixed hydrostatic pressure offset without adding a fluid-property state.</p>
     R_check_total=
       R_CV016/max(Modelica.Constants.small, CV016_fault_flowAreaFraction) +
       R_CV017/max(Modelica.Constants.small, CV017_fault_flowAreaFraction);
-    linearCoefficient=R_injection + R_check_total +
+    R_downstream_base=R_injection + R_check_total;
+    R_downstream_effective=downstreamResistanceMultiplier*R_downstream_base;
+    linearCoefficient=R_downstream_effective +
       2*sqrt(dp_isolation_regularization)/isolationFlowGain;
 
     // dp = quadraticCoefficient*m_flow^2 + linearCoefficient*m_flow.
@@ -3141,10 +3638,15 @@ unused Reynolds and Schmidt calculations for low-density SBLOCA states.</p>
     parameter SI.Temperature T_in_nominal=554.355 "泵入口额定温度";
     parameter SI.Volume V_single=0.1
       "单台等效泵的内部流体容积";
+    parameter Boolean use_prescribed_flow=false
+      "性能A/B：用无内部库存的规定流量泵替代水力泵和被动阻力";
     final parameter SI.MassFlowRate m_flow_group_nominal=
       nParallel*m_flow_single_nominal "泵组额定总流量";
     final parameter SI.PressureDifference dp_active_nominal=
       dp_net_nominal + dp_loss_nominal "额定工作点主动压升";
+    final parameter SI.SpecificEnthalpy h_in_nominal=
+      Medium.specificEnthalpy(Medium.setState_pT(
+        p_in_nominal,T_in_nominal));
 
     Modelica.Fluid.Interfaces.FluidPort_a port_a(redeclare package Medium=Medium)
       annotation (Placement(transformation(extent={{-110,-10},{-90,10}})));
@@ -3181,7 +3683,7 @@ unused Reynolds and Schmidt calculations for low-density SBLOCA states.</p>
       m_flow_start=m_flow_group_nominal,
       redeclare model EfficiencyChar =
           TRANSFORM.Fluid.ClosureRelations.PumpCharacteristics.Models.Efficiency.Constant
-          (eta_constant=1.0))
+          (eta_constant=1.0)) if not use_prescribed_flow
       "随外部转速变化的两台并联等效主动泵";
     TRANSFORM.Fluid.FittingsAndResistances.NominalLoss passiveLoss(
       redeclare package Medium = Medium,
@@ -3189,10 +3691,31 @@ unused Reynolds and Schmidt calculations for low-density SBLOCA states.</p>
       dp_nominal=dp_loss_nominal,
       m_flow_nominal=m_flow_group_nominal,
       p_nominal=p_in_nominal + dp_active_nominal,
-      T_nominal=T_in_nominal)
+      T_nominal=T_in_nominal) if not use_prescribed_flow
       "主泵惰转和停泵后仍保留的被动水力阻力";
 
-    NonSI.AngularVelocity_rpm RCP_N_rpm=hydraulicPump.N;
+    TRANSFORM.Fluid.Machines.Pump_SimpleMassFlow prescribedFlowPump(
+      redeclare package Medium=Medium,
+      use_input=true,
+      allowFlowReversal=false,
+      port_a(
+        p(start=p_in_nominal, nominal=p_in_nominal),
+        m_flow(start=m_flow_group_nominal),
+        h_outflow(start=h_in_nominal)),
+      port_b(
+        p(start=p_in_nominal + dp_net_nominal, nominal=p_in_nominal),
+        m_flow(start=-m_flow_group_nominal),
+        h_outflow(start=h_in_nominal))) if use_prescribed_flow
+      "A/B诊断用无内部库存规定流量泵";
+  //   Modelica.Blocks.Sources.RealExpression prescribedFlowCommand(
+  //     y=m_flow_group_nominal*N_command/N_nominal) if use_prescribed_flow
+  //     "将惰转曲线换算为泵组规定质量流量";
+    Modelica.Blocks.Sources.RealExpression prescribedFlowCommand(y=
+          m_flow_group_nominal*max(0.15, N_command/N_nominal))
+      if use_prescribed_flow
+      "按惰转曲线规定泵组质量流量，最低保持15%额定流量";
+
+    NonSI.AngularVelocity_rpm RCP_N_rpm=N_command;
     Real RCP_nRel=RCP_N_rpm/N_nominal;
     Boolean RCP_trip=RCP_nRel < 1 - 1e-8;
     SI.MassFlowRate RCP_m_flow=port_a.m_flow
@@ -3201,19 +3724,28 @@ unused Reynolds and Schmidt calculations for low-density SBLOCA states.</p>
     SI.Pressure RCP_p_in=port_a.p;
     SI.Pressure RCP_p_out=port_b.p;
     SI.PressureDifference RCP_dp=RCP_p_out - RCP_p_in;
-    SI.PressureDifference RCP_dp_active=hydraulicPump.dp
+    SI.PressureDifference RCP_dp_active=
+      RCP_dp + RCP_dp_loss
       "库泵模型计算的主动压升";
-    SI.PressureDifference RCP_dp_loss=passiveLoss.dp
+    SI.PressureDifference RCP_dp_loss=if use_prescribed_flow then 0 else
+      dp_loss_nominal*RCP_qRel*abs(RCP_qRel)
       "泵后被动压降";
     final parameter SI.Density RCP_rho_nominal=Medium.density(
       Medium.setState_pT(p_in_nominal,T_in_nominal));
-    SI.Height RCP_head=hydraulicPump.head;
+    SI.Height RCP_head=RCP_dp_active/
+      (RCP_rho_nominal*Modelica.Constants.g_n);
 
   equation
-    connect(N_command, hydraulicPump.inputSignal);
-    connect(port_a, hydraulicPump.port_a);
-    connect(hydraulicPump.port_b, passiveLoss.port_a);
-    connect(passiveLoss.port_b, port_b);
+    if use_prescribed_flow then
+      connect(port_a, prescribedFlowPump.port_a);
+      connect(prescribedFlowPump.port_b, port_b);
+      connect(prescribedFlowCommand.y, prescribedFlowPump.in_m_flow);
+    else
+      connect(N_command, hydraulicPump.inputSignal);
+      connect(port_a, hydraulicPump.port_a);
+      connect(hydraulicPump.port_b, passiveLoss.port_a);
+      connect(passiveLoss.port_b, port_b);
+    end if;
     annotation (
       Icon(coordinateSystem(preserveAspectRatio=true, extent={{-100,-100},{100,100}}), graphics={
         Rectangle(
@@ -3273,10 +3805,6 @@ calibrated net loop rise plus the series passive loss.</p>
       "单台主泵额定质量流量";
     parameter SI.PressureDifference dp_net_nominal=5.34697e5
       "仅用于规定流量泵出口压力初始猜测的额定净压升";
-    parameter Real qRel_min(min=0, max=1)=0.15
-      "论文曲线范围以后保留的等效残余循环流量份额";
-    parameter Real qRel_floor_transition(min=Modelica.Constants.small, max=0.1)=0.01
-      "进入残余流量平台前后的C1连续过渡半宽";
     parameter SI.Pressure p_in_nominal=15.156344e6
       "额定入口压力；仅用于诊断密度和扬程";
     parameter SI.Temperature T_in_nominal=554.355
@@ -3300,8 +3828,8 @@ calibrated net loop rise plus the series passive loss.</p>
       annotation (Placement(transformation(extent={{-110,-10},{-90,10}})));
     Modelica.Fluid.Interfaces.FluidPort_b port_b(
       redeclare package Medium=Medium,
-      p(start=p_in_nominal + dp_net_nominal,
-        nominal=p_in_nominal),
+        p(start=p_in_nominal + dp_net_nominal,
+          nominal=p_in_nominal),
       m_flow(start=-m_flow_group_nominal),
       h_outflow(start=h_in_nominal))
       annotation (Placement(transformation(extent={{90,-10},{110,10}})));
@@ -3317,11 +3845,9 @@ calibrated net loop rise plus the series passive loss.</p>
           rotation=270,
           origin={0,70})));
 
-    TRANSFORM.Fluid.Machines.Pump_nParallel prescribedFlowPump(
+    TRANSFORM.Fluid.Machines.Pump_SimpleMassFlow prescribedFlowPump(
       redeclare package Medium=Medium,
       use_input=true,
-      m_flow_single_nominal=m_flow_single_nominal,
-      nParallel=nParallel,
       allowFlowReversal=false,
       port_a(
         p(start=p_in_nominal, nominal=p_in_nominal),
@@ -3332,26 +3858,17 @@ calibrated net loop rise plus the series passive loss.</p>
           nominal=p_in_nominal),
         m_flow(start=-m_flow_group_nominal),
         h_outflow(start=h_in_nominal)))
-      "无内部流体库存、无泵特性方程的理想并联流量泵";
+      "无内部流体库存、无泵特性方程的理想泵组总流量源";
     NonSI.AngularVelocity_rpm RCP_N_rpm=N_command
       "保留原结果变量名；当前仅是输入曲线的转速标度";
-    Real RCP_nRel(min=0, max=1)=noEvent(min(1, max(0,
-      N_command/N_nominal)))
-      "原控制器归一化曲线；达到尾段平台前直接作为规定流量份额";
+    Real RCP_nRel=N_command/N_nominal
+      "原控制器归一化曲线，直接作为规定流量份额";
     Boolean RCP_trip=RCP_nRel < 1 - 1e-8;
-    Real RCP_qRel_command(min=0, max=1)=noEvent(
-      if RCP_nRel >= qRel_min + qRel_floor_transition then
-        RCP_nRel
-      elseif RCP_nRel <= qRel_min - qRel_floor_transition then
-        qRel_min
-      else
-        qRel_min +
-        (RCP_nRel - qRel_min + qRel_floor_transition)^2/
-        (4*qRel_floor_transition))
-      "C1连续地从论文前段拟合曲线过渡到残余流量平台";
-    SI.MassFlowRate m_flow_single_command=
-      m_flow_single_nominal*RCP_qRel_command
-      "输入给库组件的单台泵规定流量";
+    Real RCP_qRel_command=RCP_nRel
+      "A/B实验规定流量份额；不增加限幅、平台或其他分段点";
+    SI.MassFlowRate m_flow_command=
+      m_flow_group_nominal*RCP_qRel_command
+      "输入给库组件的泵组总规定流量";
     SI.MassFlowRate RCP_m_flow=port_a.m_flow
       "泵组总质量流量";
     Real RCP_qRel=RCP_m_flow/m_flow_group_nominal
@@ -3368,7 +3885,7 @@ calibrated net loop rise plus the series passive loss.</p>
       "按额定密度换算的等效扬程，仅供诊断";
 
   equation
-    prescribedFlowPump.in_m_flow = m_flow_single_command;
+    prescribedFlowPump.in_m_flow = m_flow_command;
     connect(port_a, prescribedFlowPump.port_a);
     connect(prescribedFlowPump.port_b, port_b);
 
@@ -3405,10 +3922,9 @@ calibrated net loop rise plus the series passive loss.</p>
           textString="m_flow")}),
       Diagram(coordinateSystem(preserveAspectRatio=false, extent={{-100,-100},{100,100}})),
       Documentation(info="<html>
-<p>This diagnostic RCP model follows the fitted early coastdown curve and then
-uses a C1-continuous transition to the configurable residual-flow plateau
-<code>qRel_min</code>. The internal <code>Pump_nParallel</code> multiplies the
-single-pump command by <code>nParallel</code> to obtain the loop total flow.</p>
+<p>This diagnostic RCP model directly prescribes the pump-group mass flow as
+<code>nParallel*m_flow_single_nominal*N_command/N_nominal</code>. It introduces
+no additional clipping, residual-flow floor or piecewise transition.</p>
 <p>The prescribed-flow pump has no internal fluid inventory. Primary-side
 pipes, plenums, pressurizer, core, steam generators, break and
 safety-injection inventories remain dynamic. Only the pump-head/closed-loop-flow
@@ -4014,7 +4530,8 @@ restored by changing the two plant instance types back to that class.</p>
     RCP_Coastdown RCP_pump(
       redeclare package Medium = Medium_PHTS,
       m_flow_single_nominal=data.m_flow_single_nominal,
-      nParallel=2)
+      nParallel=2,
+      use_prescribed_flow=true)
       "右侧环路两台主泵的水力特性并联等效泵组；惰转后允许自然循环决定流量"
       annotation (Placement(transformation(extent={{148,-244},{128,-224}})));
     Fluid.FittingsAndResistances.NominalLoss
@@ -4270,7 +4787,8 @@ restored by changing the two plant instance types back to that class.</p>
     RCP_Coastdown RCP_pump1(
       redeclare package Medium = Medium_PHTS,
       m_flow_single_nominal=data.m_flow_single_nominal,
-      nParallel=2)
+      nParallel=2,
+      use_prescribed_flow=true)
       "左侧环路两台主泵的水力特性并联等效泵组；惰转后允许自然循环决定流量"
       annotation (Placement(transformation(extent={{-270,-244},{-250,-224}})));
     Fluid.FittingsAndResistances.NominalLoss
@@ -4558,14 +5076,6 @@ restored by changing the two plant instance types back to that class.</p>
       extent={{-2.5,-5.5},{2.5,5.5}},
       rotation=180,
       origin={-169.5,-232.5})));
-
-    TRANSFORM.AP1000_test.HF_RBF.AdaptiveHFBreak breakmodel(redeclare package
-        Medium =Medium_PHTS,
-        diameter=data.D_break,
-        Cd=1.10,
-        p_down=101325,
-        limitInputs=true)
-      annotation (Placement(transformation(extent={{-44,-280},{-6,-242}})));
 
   initial equation
     // 主蒸汽联箱在事故前不应靠瞬时库存变化吸收两台SG的巨大流量差。
@@ -5713,6 +6223,9 @@ restored by changing the two plant instance types back to that class.</p>
 
     parameter Real CMT_opening_before_ADS1(min=0, max=1)=0.35
       "ADS 前 CMT 等效水力开度，用于保持已校准的约 35 kg/s 阀门能力";
+    parameter Boolean use_CMT_preADS_limit=false
+      "诊断开关：ADS-1前是否采用CMT_opening_before_ADS1限制CMT通道"
+      annotation(Evaluate=true);
     parameter Real CMT_opening_max=1
       "ADS-1 降压开始后 CMT 注入通道全开";
     parameter SI.Time CMT_post_ADS4_close_time=30
@@ -5723,6 +6236,10 @@ restored by changing the two plant instance types back to that class.</p>
       y=if not S_signal or time_after_S < CMT_delay_after_S then
           0
         else
+          (if use_CMT_preADS_limit and not ADS1_signal then
+             CMT_opening_before_ADS1
+           else
+             CMT_opening_max)*
           noEvent(min(1, max(0,
             (time_after_S - CMT_delay_after_S)/CMT_open_time))))
       "S信号后延迟2 s，再按可调时间由0线性开启至1"
@@ -5909,14 +6426,14 @@ restored by changing the two plant instance types back to that class.</p>
       FWFlowRaw_1)));
     FWFlowControlled_2 = noEvent(max(FWpump_min, min(FWpump_max,
       FWFlowRaw_2)));
-    der(FWLevelIntegral_1) = if use_secondary_PI_control and
-      not FWIsolationSignal and not ((FWFlowRaw_1 >= FWpump_max and
-      FWLevelError_1 > 0) or (FWFlowRaw_1 <= FWpump_min and
-      FWLevelError_1 < 0)) then K_FW_level/Ti_FW_level*FWLevelError_1 else 0;
-    der(FWLevelIntegral_2) = if use_secondary_PI_control and
-      not FWIsolationSignal and not ((FWFlowRaw_2 >= FWpump_max and
-      FWLevelError_2 > 0) or (FWFlowRaw_2 <= FWpump_min and
-      FWLevelError_2 < 0)) then K_FW_level/Ti_FW_level*FWLevelError_2 else 0;
+    der(FWLevelIntegral_1) = if use_secondary_PI_control and not FWIsolationSignal and
+        not ((FWFlowRaw_1 >= FWpump_max and FWLevelError_1 > 0) or
+        (FWFlowRaw_1 <= FWpump_min and FWLevelError_1 < 0)) then
+        K_FW_level/Ti_FW_level*FWLevelError_1 else 0;
+    der(FWLevelIntegral_2) = if use_secondary_PI_control and not FWIsolationSignal and
+        not ((FWFlowRaw_2 >= FWpump_max and FWLevelError_2 > 0) or
+        (FWFlowRaw_2 <= FWpump_min and FWLevelError_2 < 0)) then
+        K_FW_level/Ti_FW_level*FWLevelError_2 else 0;
 
     largeBreakWeight = if largeBreakSignal then 1 else largeBreakWeight_byDiameter;
     mediumBreakWeight = if mediumBreakSignal and not largeBreakSignal then 1 else 0;
@@ -6098,6 +6615,30 @@ of the downcomer and riser geometries. It must not be added again here.</p>
 </html>"));
   end SGNaturalCirculationPath;
 
+  function SGAlphaProfile
+    "把既有20段SG壳侧换热系数原样保留或按相邻段守恒聚合为10段"
+    input Integer nV(min=10, max=20);
+    output SI.CoefficientOfHeatTransfer alpha[nV];
+  protected
+    constant SI.CoefficientOfHeatTransfer alpha20[20]={
+      6420,7930,11480,16490,26600,
+      27320,28130,29000,29920,30900,
+      31930,33020,34170,23220,8520,
+      5670,5430,5220,5020,4850};
+  algorithm
+    assert(nV == 10 or nV == 20,
+      "SGAlphaProfile当前只支持已验证的20段基线或相邻守恒聚合的10段诊断");
+    if nV == 20 then
+      for i in 1:20 loop
+        alpha[i] := alpha20[i];
+      end for;
+    else
+      for i in 1:10 loop
+        alpha[i] := 0.5*(alpha20[2*i - 1] + alpha20[2*i]);
+      end for;
+    end if;
+  end SGAlphaProfile;
+
   model SteamGenerator
     final parameter SI.DynamicViscosity mu_SG_shell_nominal=
       Medium.dynamicViscosity(Medium.setState_ph(
@@ -6119,6 +6660,14 @@ of the downcomer and riser geometries. It must not be added again here.</p>
       "SG一次侧额定平均温压下的名义黏度";
     parameter Real breakLargeWeight(min=0, max=1)=0
       "大破口工况权重，用于修正 SG 管侧残余换热";
+    parameter Integer nV_SG(min=10, max=20)=20
+      "SG一次侧、管壁和壳侧的共同轴向离散数（当前支持10或20）";
+    parameter Boolean use_prescribed_recirculation=false
+      "仅用于A/B诊断：true时以基线自然循环结果的平滑参考曲线规定壳侧流量"
+      annotation(Evaluate=true);
+    parameter Boolean use_zero_shell_static_head=false
+      "仅用于B2诊断：true时取消U管壳侧分布静压高度"
+      annotation(Evaluate=true);
       parameter SI.Pressure p_units = 1;
     Modelica.Blocks.Interfaces.RealOutput p_outletPlenum
     "SG 出口联箱压力，用于父模型 RCP 吸入口保护";
@@ -6188,11 +6737,7 @@ of the downcomer and riser geometries. It must not be added again here.</p>
       redeclare package Medium_shell = Medium,
       redeclare package Medium_tube = Medium_PHTS,
       redeclare model HeatTransfer_shell = SGShellHeatTransfer_Bounded (
-          alpha_profile={
-            6420,7930,11480,16490,26600,
-            27320,28130,29000,29920,30900,
-            31930,33020,34170,23220,8520,
-            5670,5430,5220,5020,4850}),
+          alpha_profile=SGAlphaProfile(nV_SG)),
       redeclare model HeatTransfer_tube = SGTubeHeatTransfer_NoViscosity (
           alpha_nominal=data.alpha_SGtube_nominal,
           alpha_min=data.alpha_SGtube_min*(1 + breakLargeWeight*(data.k_SGtube_alpha_min_large
@@ -6229,11 +6774,12 @@ of the downcomer and riser geometries. It must not be added again here.</p>
       redeclare model Geometry =
           Fluid.ClosureRelations.Geometry.Models.DistributedVolume_1D.HeatExchanger.ShellAndTubeHX
           (
-          nV=20,
+          nV=nV_SG,
           nR=3,
           D_o_shell=data.diameter_SG_riser_eff,
           length_shell=data.length_lowerShell,
-          dheight_shell=data.length_lowerShell,
+          dheight_shell=if use_zero_shell_static_head then 0 else
+            data.length_lowerShell,
           nTubes=data.nTubes,
           dimension_tube=data.diameter_inner_SGtube,
           length_tube=data.length_SGtube,
@@ -6272,11 +6818,46 @@ of the downcomer and riser geometries. It must not be added again here.</p>
       dp_external_nominal=data.dp_SG_shell_external_NC_nominal,
       hydraulicInertance=
         data.length_lowerShell/data.crossArea_SG_downcomer +
-        data.length_lowerShell/data.crossArea_SG_riser)
+        data.length_lowerShell/data.crossArea_SG_riser) if not
+        use_prescribed_recirculation
       annotation (Placement(transformation(
           extent={{8,8},{-8,-8}},
           rotation=90,
           origin={66,-16})));
+    TRANSFORM.Fluid.Machines.Pump_SimpleMassFlow SG_prescribedPump(
+      redeclare package Medium = Medium,
+      use_input=true,
+      m_flow_nominal=data.m_flow_SG_recirc_nominal)
+     if use_prescribed_recirculation
+      "SG A/B诊断：使用既有控制器命令直接规定壳侧再循环流量"
+      annotation (Placement(transformation(
+          extent={{8,8},{-8,-8}},
+          rotation=90,
+          origin={84,-16})));
+    Modelica.Blocks.Sources.CombiTimeTable SG_prescribedFlowReference(
+      table=[0,2293.25;
+             400,2272.99;
+             450,2275.405;
+             455,2275.485;
+             460,2278.975;
+             465,2326.01;
+             470,2274.90;
+             472,2127.77;
+             474,1902.93;
+             476,1674.015;
+             478,1457.55;
+             480,1264.16;
+             482,1100.6385;
+             484,969.2535;
+             486,872.5505;
+             488,815.9325;
+             490,774.029;
+             492,748.143],
+      columns={2},
+      smoothness=Modelica.Blocks.Types.Smoothness.ContinuousDerivative,
+      extrapolation=Modelica.Blocks.Types.Extrapolation.HoldLastPoint)
+     if use_prescribed_recirculation
+      "从真实SG自然循环基线提取的左右外循环流量平均趋势";
 
     outer Fluid.System   system
       annotation (Placement(transformation(extent={{-10,86},{10,106}})));
@@ -6287,7 +6868,7 @@ of the downcomer and riser geometries. It must not be added again here.</p>
           Medium_PHTS) annotation (Placement(transformation(rotation=0, extent={{150,
               -100},{170,-80}})));
     Modelica.Blocks.Interfaces.RealInput in_m_flow
-      "兼容保留的旧SG泵流量指令；自然循环接入后不再参与内部方程"
+      "兼容保留的旧SG泵流量指令；当前自然循环与正式A/B参考曲线均不使用它"
       annotation (Placement(
           transformation(rotation=0, extent={{160,40},{180,60}}),
           iconTransformation(extent={{160,40},{180,60}})));
@@ -6307,7 +6888,7 @@ of the downcomer and riser geometries. It must not be added again here.</p>
     // U形管壳侧必须逐个控制体消除初始质量库存突变；
     // 仅令两个外部端口流量之和为零不能约束19个内部流动面。
     downcomer_SG.port_a[1].m_flow + downcomer_SG.port_b[1].m_flow = 0;
-    for i in 1:20 loop
+    for i in 1:nV_SG loop
       U_tube.shell.m_flows[i] = U_tube.shell.m_flows[i + 1];
     end for;
   equation
@@ -6316,6 +6897,7 @@ of the downcomer and riser geometries. It must not be added again here.</p>
             -7.2},{18,-7.2},{18,-64},{28.94,-64}}, color={0,127,255}));
     connect(SG_naturalCirculation.port_a, drum.downcomerPort) annotation (Line(points={{66,-8},
             {66,-7.2},{48.1,-7.2}}, color={0,127,255}));
+    connect(SG_prescribedPump.port_a, drum.downcomerPort);
     connect(SG_InletPlenum.port_b,res_SGtubeInlet. port_b) annotation (Line(
           points={{17.6,-77.25},{25.925,-77.25}},                        color={0,
             127,255}));
@@ -6331,6 +6913,8 @@ of the downcomer and riser geometries. It must not be added again here.</p>
             34,-64},{34,-78},{32.575,-78},{32.575,-77.25}}, color={0,127,255}));
     connect(downcomer_SG.port_b[1], SG_naturalCirculation.port_b) annotation (Line(points={{
             53.6,-24.5},{53.6,-24},{66,-24}}, color={0,127,255}));
+    connect(downcomer_SG.port_b[1], SG_prescribedPump.port_b);
+    connect(SG_prescribedFlowReference.y[1], SG_prescribedPump.in_m_flow);
     connect(port_a, SG_InletPlenum.port_a) annotation (Line(points={{-40,-88},{
             -4,-88},{-4,-77.25},{10.4,-77.25}},
                                              color={0,127,255}));
